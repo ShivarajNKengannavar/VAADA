@@ -43,7 +43,7 @@ def scene(script, *args):
 
 
 timing = build / "timing.json"
-if not timing.exists():
+if not (timing.exists() and (build / "bed.wav").exists()):     # bed.wav is written last
     step("narrate", python("narrate.py", story, ROOT / "voices", build))
 custom = json.loads(story.read_text(encoding="utf-8")).get("scene")     # a story with its own Blender scene
 shots = {s["shot"]: s["frames"] for s in json.loads(timing.read_text())["shots"]}

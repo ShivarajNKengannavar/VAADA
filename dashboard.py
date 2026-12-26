@@ -83,6 +83,15 @@ def progress():
     return out
 
 
+def autopilot():
+    """What the background program is doing, or None when it is not running."""
+    try:
+        now = json.loads((ROOT / "state/autopilot.json").read_text(encoding="utf-8"))
+        return now["doing"] if time.time() - now["time"] < 180 else None
+    except (OSError, ValueError, KeyError):
+        return None
+
+
 def newest_frame(key):
     """The latest finished frame of a video that is still rendering."""
     return max((ROOT / "build" / key / "frames").glob("f_*.png"), default=None)
@@ -196,6 +205,8 @@ def page(pick=None):
     waiting, linked = sum(r[3] == "Waiting for you" for r in rows), youtube.TOKEN.exists()
     facts = (f'<li style="--c:{"var(--jup)" if waiting else "#7be0a8"}">{f"{waiting} waiting for your approval" if waiting else "Nothing waiting for you"}</li>'
              f'<li style="--c:{"#7be0a8" if linked else "#ffffff66"}">YouTube {"connected" if linked else "not connected yet"}</li>')
+    pilot = autopilot()
+    facts += f'<li style="--c:{"#7be0a8" if pilot else "#ffffff66"}">{e("Autopilot: " + pilot.lower() if pilot else "Autopilot is off")}</li>'
     stamp = {n: int((ROOT / "web" / n).stat().st_mtime) for n in ("app.css", "app.js")}
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
 <title>{NAME}</title><link rel="stylesheet" href="/web/app.css?v={stamp['app.css']}"></head><body>

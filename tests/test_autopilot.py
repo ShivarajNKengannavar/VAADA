@@ -1,0 +1,120 @@
+"""Checks the autopilot in a temporary folder with a pretend video maker. Renders and uploads nothing."""
+import json
+import os
+import sys
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import autopilot as ap  # noqa: E402
+
+MAKER = """import subprocess, sys, time
+from pathlib import Path
+root, key = Path(__file__).parent, Path(sys.argv[1]).stem
+mode = (root / "mode").read_text()
+if mode == "fail": sys.exit(1)
+if mode == "slow":
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    (root / "child").write_text(str(child.pid)); time.sleep(60)
+(root / "output" / f"{key}.mp4").write_bytes(b"x")
+"""
+
+
+def alive(pid):
+    out = ap.subprocess.run(["tasklist", "/FI", f"PID eq {pid}"], capture_output=True, text=True).stdout
+    return str(pid) in out
+
+
+class Tests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        for d in ("queue", "stories", "output", "state", "build", "secrets"):
+            (self.root / d).mkdir()
+        (self.root / "make_video.py").write_text(MAKER)
+        for k, v in dict(ROOT=self.root, STATE=self.root / "state", PYTHON=Path(sys.executable), PAUSE=.1).items():
+            p = mock.patch.object(ap, k, v)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def add(self, key, age=0, story=True, **extra):
+        path = self.root / f"queue/{key}.json"
+        path.write_text(json.dumps({"video": f"output/{key}.mp4", "approved": False} | extra))
+        os.utime(path, (time.time() - age,) * 2)
+        if story:
+            (self.root / f"stories/{key}.json").write_text("{}")
+
+    def test_picks_oldest_unfinished(self):
+        self.add("new")
+        self.add("old", 50)
+        self.add("done", 90)
+        (self.root / "output/done.mp4").write_bytes(b"x")
+        self.add("noscript", 99, story=False)
+        self.add("refused", 98, approved="rejected")
+        self.assertEqual(ap.next_video()[0], "old")
+
+    def test_untested_story_is_left_alone(self):
+        (self.root / "stories/cut.json").write_text("{}")
+        self.assertIsNone(ap.next_video())
+
+    def test_success(self):
+        self.add("a")
+        (self.root / "mode").write_text("ok")
+        with mock.patch.object(ap, "charging", lambda: True), mock.patch.object(ap, "looks_right", lambda *_: True):
+            ap.render(*ap.next_video())
+        self.assertIsNone(ap.next_video())
+        self.assertEqual(ap.failures(), {})
+
+    def test_gives_up_after_two_failures(self):
+        self.add("a")
+        (self.root / "mode").write_text("fail")
+        with mock.patch.object(ap, "charging", lambda: True):
+            ap.render(*ap.next_video())
+            ap.render(*ap.next_video())
+        self.assertIsNone(ap.next_video())
+
+    def test_broken_file_is_not_offered(self):
+        self.add("a")
+        (self.root / "mode").write_text("ok")
+        with mock.patch.object(ap, "charging", lambda: True):
+            ap.render(*ap.next_video())            # the pretend file is not a real video
+        self.assertFalse((self.root / "output/a.mp4").exists())
+        self.assertEqual(ap.failures(), {"a": 1})
+
+    def test_unplugging_stops_everything_and_keeps_the_job(self):
+        self.add("a")
+        (self.root / "mode").write_text("slow")
+        plugged = threading.Event()
+        plugged.set()
+        with mock.patch.object(ap, "charging", plugged.is_set):
+            t = threading.Thread(target=ap.render, args=ap.next_video())
+            t.start()
+            for _ in range(200):
+                if (self.root / "child").exists() and (self.root / "child").read_text():
+                    break
+                time.sleep(.1)
+            pid = (self.root / "child").read_text()
+            self.assertTrue(alive(pid))
+            plugged.clear()
+            t.join(20)
+        self.assertFalse(t.is_alive())
+        self.assertFalse(alive(pid))
+        self.assertEqual((ap.next_video()[0], ap.failures()), ("a", {}))
+
+    def test_no_upload_without_youtube(self):
+        with mock.patch.object(ap.subprocess, "run") as run:
+            ap.upload()
+            run.assert_not_called()
+            (self.root / "secrets/token.json").write_text("{}")
+            run.return_value = mock.Mock(stdout="  uploaded https://youtu.be/x\n", stderr="", returncode=0)
+            ap.upload()
+        self.assertEqual(run.call_args.args[0][-1], "schedule")
+
+
+if __name__ == "__main__":
+    unittest.main()
