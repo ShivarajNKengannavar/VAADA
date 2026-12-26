@@ -21,7 +21,7 @@ ROOT, PORT = Path(__file__).resolve().parent, 8765
 KEY = secrets.token_urlsafe(16)          # buttons only work from the page itself
 
 NAME = "VAADA"
-WEB = {"css": "text/css", "ttf": "font/ttf"}
+WEB = {"css": "text/css", "ttf": "font/ttf", "js": "text/javascript"}
 
 
 def videos():
@@ -56,17 +56,36 @@ def videos():
 
 
 def progress():
-    """How far each unfinished video has rendered."""
+    """How far each unfinished video has rendered, scene by scene."""
     out = []
     for path in sorted((ROOT / "queue").glob("*.json")):
         build, item = ROOT / "build" / path.stem, json.loads(path.read_text(encoding="utf-8"))
         if (ROOT / item["video"]).exists() or not (build / "timing.json").exists():
             continue
-        total = sum(s["frames"] for s in json.loads((build / "timing.json").read_text())["shots"])
-        made = [f.stat().st_mtime for f in (build / "frames").glob("f_*.png")]
-        out.append({"key": path.stem, "title": clean(item["title"]), "percent": 100 * len(made) // total,
-                    "active": bool(made) and time.time() - max(made) < 300})
+        plan = json.loads((build / "timing.json").read_text())["shots"]
+        total = sum(s["frames"] for s in plan)
+        files = {int(f.stem[2:]): f.stat().st_mtime for f in (build / "frames").glob("f_*.png")}
+        shots, first = [], 0
+        for s in plan:
+            done = sum(n in files for n in range(first, first + s["frames"]))
+            shots.append({"name": s["shot"].capitalize(), "frames": s["frames"], "done": 100 * done // s["frames"]})
+            first += s["frames"]
+        recent = sorted(files.values())[-31:]
+        active = bool(recent) and time.time() - recent[-1] < 300
+        left = f"{len(files)} of {total} frames"
+        if len(files) >= total:
+            left = "Adding the voice, sound and subtitles"
+        elif active and len(recent) > 5:
+            minutes = (total - len(files)) * (recent[-1] - recent[0]) / (len(recent) - 1) / 60
+            left += f", about {max(1, round(minutes / 5) * 5)} minutes left"
+        out.append({"key": path.stem, "title": clean(item["title"]), "percent": 100 * len(files) // total,
+                    "active": active, "left": left, "shots": shots})
     return out
+
+
+def newest_frame(key):
+    """The latest finished frame of a video that is still rendering."""
+    return max((ROOT / "build" / key / "frames").glob("f_*.png"), default=None)
 
 
 def cover(file):
@@ -80,19 +99,32 @@ def cover(file):
 
 
 def clean(title):
-    return re.sub(r"\s*#\w+", "", title).strip()
+    """A title without hashtags and emoji."""
+    return re.sub(r"\s*(#\w+|[\u2600-\u27bf\ufe0f\U0001f000-\U0001faff])", "", title).strip()
 
 
-def newest_frame(key):
-    """The latest finished frame of a video that is still rendering."""
-    return max((ROOT / "build" / key / "frames").glob("f_*.png"), default=None)
+def spoken(path):
+    """The narration as (start, end, text), read from the subtitle file."""
+    if not path.is_file():
+        return []
+    def seconds(t):
+        h, m, s = t.replace(",", ".").split(":")
+        return int(h) * 3600 + int(m) * 60 + float(s)
+    return [(seconds(a), seconds(b), " ".join(text.split())) for a, b, text in re.findall(
+        r"([\d:,]+) --> ([\d:,]+)\r?\n(.+?)(?:\r?\n\r?\n|\Z)", path.read_text(encoding="utf-8"), re.S)]
+
+
+ICONS = {"Like": "M2 9h4v9H2zM6 9l4-7c2 0 2 2 2 3l-1 3h6l-2 10H6", "Comment": "M2 3h16v11H9l-4 4v-4H2z",
+         "Share": "M11 4l7 6-7 6v-4C6 12 3 14 2 17c0-6 4-9 9-9z"}
+SOON = ("linear-gradient(165deg,#e2394b,#5c0813)", "linear-gradient(165deg,#f0a868,#8f2f0c)", "linear-gradient(165deg,#5fb3e6,#0a2a4a)")
+
 
 def page(pick=None):
     rows, e = videos(), html.escape
     order = ("Waiting for you", "Approved", "On YouTube")
     chosen = next((r for r in rows if r[0] == pick), None) or min(
         rows, key=lambda r: order.index(r[3]) if r[3] in order else 9, default=None)
-    making = {p["key"]: p for p in progress()}
+    jobs = sorted(progress(), key=lambda p: not p["active"])
 
     def source(file):
         return f"/video/{e(file.name)}?v={int(file.stat().st_mtime)}"
@@ -101,64 +133,78 @@ def page(pick=None):
         return (f'<img class="live" data-live="{e(key)}" src="/live/{e(key)}" alt="Latest frame">' if newest_frame(key)
                 else '<div class="blank">Not started yet</div>')
 
-    art = ""
-    stage = '<div class="now"><h1>Your first video will appear here</h1></div>'
+    art, stage = "", '<div class="now"><h1>Your first video will appear here</h1></div>'
     if chosen:
         key, title, file, status, css, note, buttons = chosen
-        screen = (f'<video id="player" controls playsinline preload="none" poster="{cover(file)}" src="{source(file)}"></video>' if file.exists()
-                  else live(key))
+        path, ready = ROOT / "queue" / f"{key}.json", file.exists()
+        item = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+        screen = controls = lines = post = ""
+        if ready:
+            art = f' style="--art:url({cover(file)})"'
+            icons = "".join(f'<li><svg viewBox="0 0 20 20"><path d="{d}"/></svg>{n}</li>' for n, d in ICONS.items())
+            screen = (f'<video id="player" playsinline preload="metadata" poster="{cover(file)}" src="{source(file)}"></video>'
+                      f'<div class="yt" aria-hidden="true"><ul>{icons}</ul><div><b>{NAME}</b>{e(title)}</div></div>'
+                      '<button id="play" aria-label="Play"></button>')
+            controls = ('<div class="controls"><span id="time">0:00</span><input id="seek" type="range" min="0" max="1000" value="0" aria-label="Position">'
+                        '<div class="tools"><button id="shorts" aria-pressed="false">See it as a YouTube Short</button>'
+                        '<button id="mute">Sound on</button><button id="full">Full screen</button></div></div>')
+            story = spoken(file.with_suffix(".srt"))
+            if story:
+                lines = '<div class="lines" aria-label="Script">' + "".join(
+                    f'<button data-from="{a:.2f}" data-to="{b + .4:.2f}"><time>{int(a) // 60}:{int(a) % 60:02d}</time>{e(text)}</button>'
+                    for a, b, text in story) + "</div>"
         form = (f'<form method="post" action="/decide"><input type="hidden" name="key" value="{KEY}">'
                 f'<input type="hidden" name="video" value="{e(key)}"><button class="yes" name="do" value="approve">Approve</button>'
                 '<button name="do" value="reject">Reject</button></form>') if buttons else ""
-        path, text = ROOT / "queue" / f"{key}.json", ""
-        if path.is_file():
-            item = json.loads(path.read_text(encoding="utf-8"))
-            tags = " ".join(dict.fromkeys(re.findall(r"#\w+", item["title"] + " " + item["description"])))
-            save = f'<a class="btn" href="{source(file)}" download="{e(file.name)}">Save video</a>' if file.exists() else ""
-            text = (f'<details class="post"><summary>Caption and hashtags</summary><pre id="caption">{e(item["title"])}\n\n'
-                    f'{e(item["description"])}</pre><button id="copy" type="button">Copy caption</button> {save}</details>'
-                    f'<p class="tags">{e(tags)}</p>')
-        if file.exists():
-            art = f' style="--art:url({cover(file)})"'
-        stage = (f'<div class="screen">{screen}</div><div class="now"><span class="state {css}">{status}</span>'
-                 f"<h1>{e(clean(title))}</h1>" + (f"<p>{note}</p>" if note else "") + form + text + "</div>")
-    wall = ""
+        if item:
+            save = f'<a class="btn" href="{source(file)}" download="{e(file.name)}">Save video</a>' if ready else ""
+            post = (f'<details class="post"><summary>Caption and hashtags</summary><pre id="caption">{e(item["title"])}\n\n'
+                    f'{e(item["description"])}</pre><button id="copy" type="button">Copy caption</button> {save}</details>')
+        stage = (f'<div id="phone"><div class="glass">{screen or live(key)}</div></div><div class="now"><span class="state {css}">{status}</span>'
+                 f"<h1>{e(clean(title))}</h1>" + (f"<p>{note}</p>" if note else "") + form + controls + lines + post + "</div>")
+
+    wall = old = ""
     for key, title, file, status, css, *_ in rows:
-        pic = (f'<img src="{cover(file)}" alt="">' if file.exists()
-               else live(key))
+        pic = f'<img src="{cover(file)}" alt="">' if file.exists() else live(key)
         here = ' aria-current="true"' if chosen and key == chosen[0] else ""
-        wall += (f'<a class="poster" href="/?show={e(key)}"{here}><div class="pic">{pic}'
-                 f'<span class="state {css}">{status}</span></div><h3>{e(clean(title))}</h3></a>')
-    job = next(iter(sorted(making.values(), key=lambda p: not p["active"])), None)
+        card = (f'<li><a class="poster" href="/?show={e(key)}"{here}><div class="pic">{pic}'
+                f'<span class="state {css}">{status}</span></div><h3>{e(clean(title))}</h3></a></li>')
+        if status == "Older version":
+            old += card
+        else:
+            wall += card
+    queued = {p.stem for p in (ROOT / "queue").glob("*.json")}
+    written = [p for p in sorted((ROOT / "stories").glob("*.json")) if p.stem not in queued]
+    for i, path in enumerate(written):
+        title = e(json.loads(path.read_text(encoding="utf-8"))["title"])
+        wall += (f'<li class="poster"><div class="pic"><span class="state">Up next</span><div class="soon" style="--bg:{SOON[i % 3]}">'
+                 f"<b>{title}</b></div></div></li>")
+    if old:
+        old = f'<details class="old"><summary>Older versions</summary><ul class="wall">{old}</ul></details>'
+
     night = ""
-    if job:
-        night = (f'<section class="night pad"><div class="in"><div><h2 id="jobname">{"Rendering now" if job["active"] else "Paused"}</h2>'
-                 f'<p>{e(job["title"])}</p></div><b class="pct">{job["percent"]}%</b>'
-                 f'<div class="track"><i id="bar" style="width:{job["percent"]}%"></i></div></div></section>')
-    waiting = sum(r[3] == "Waiting for you" for r in rows)
-    count = f"{waiting} waiting for your approval" if waiting else "Nothing is waiting for you"
-    planned, slots = youtube.make_plan()[0], ""
-    upcoming = {f"{when:%H:%M}": item["title"] for (_, item), when in reversed(planned)}
+    if jobs:
+        job = jobs[0]
+        shots = "".join(f'<li data-shot style="--w:{s["frames"]};--done:{s["done"]}%">{e(s["name"])}</li>' for s in job["shots"])
+        night = (f'<section class="night pad" id="job" data-key="{e(job["key"])}"><div class="in">{live(job["key"])}'
+                 f'<div><h2 id="jobname">{"Rendering now" if job["active"] else "Paused"}</h2><p>{e(job["title"])}</p>'
+                 f'<p id="left">{job["left"]}</p></div><b id="percent">{job["percent"]}%</b><ol class="shots">{shots}</ol></div></section>')
+    upcoming, slots = {f"{when:%H:%M}": item["title"] for (_, item), when in reversed(youtube.make_plan()[0])}, ""
     for t in sorted(youtube.CONFIG["post_times"]):
-        slots += f'<li><b>{dt.time.fromisoformat(t):%I:%M %p}</b>{e(clean(upcoming.get(t, "Open")))}</li>'
+        clock = f"{dt.time.fromisoformat(t):%I:%M %p}".lstrip("0")
+        slots += f'<li{" data-set" if t in upcoming else ""}><b>{clock}</b>{e(clean(upcoming.get(t, "Open")))}</li>'
+    waiting, linked = sum(r[3] == "Waiting for you" for r in rows), youtube.TOKEN.exists()
+    facts = (f'<li style="--c:{"var(--jup)" if waiting else "#7be0a8"}">{f"{waiting} waiting for your approval" if waiting else "Nothing waiting for you"}</li>'
+             f'<li style="--c:{"#7be0a8" if linked else "#ffffff66"}">YouTube {"connected" if linked else "not connected yet"}</li>')
+    stamp = {n: int((ROOT / "web" / n).stat().st_mtime) for n in ("app.css", "app.js")}
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{NAME}</title><link rel="stylesheet" href="/web/app.css?v={int((ROOT / 'web/app.css').stat().st_mtime)}"></head><body>
-<main><section class="stage pad"{art}><div class="art"></div><div class="in"><header><a class="brand" href="/">{NAME}</a><span>{count}</span></header>
-<div class="show">{stage}</div></div></section>{night}
-<section class="lib pad"><div class="in"><h2>Library</h2><div class="wall">{wall}</div></div></section>
+<title>{NAME}</title><link rel="stylesheet" href="/web/app.css?v={stamp['app.css']}"></head><body>
+<main><section class="stage pad"{art}><div class="art"></div><canvas id="glow" width="18" height="32" aria-hidden="true"></canvas>
+<div class="in"><header><a class="brand" href="/">{NAME}</a><ul class="facts">{facts}</ul></header><div class="show">{stage}</div></div></section>{night}
+<section class="lib pad"><div class="in"><h2>Library</h2><ul class="wall">{wall}</ul>{old}</div></section>
 <section class="times pad"><div class="in"><h2>Daily posting times</h2><ol>{slots}</ol></div></section></main>
 <footer class="pad"><div class="in">{NAME} runs only on this laptop. Nothing is posted without your approval.</div></footer>
-<script>{{
-const copy=document.getElementById('copy'),bar=document.getElementById('bar'),player=document.getElementById('player');
-if(copy)copy.onclick=async()=>{{await navigator.clipboard.writeText(document.getElementById('caption').textContent);copy.textContent='Copied'}};
-if(bar)setInterval(async()=>{{try{{
- const jobs=await(await fetch('/status')).json(),j=jobs.sort((a,b)=>b.active-a.active)[0];
- if(!j){{if(!player||player.paused)location.reload();return}}
- bar.style.width=j.percent+'%';document.querySelector('.night .pct').textContent=j.percent+'%';
- document.getElementById('jobname').textContent=j.active?'Rendering now':'Paused';
- document.querySelectorAll('[data-live]').forEach(i=>i.src='/live/'+i.dataset.live+'?'+Date.now());
-}}catch{{}}}},15000);
-}}</script></body></html>"""
+<script src="/web/app.js?v={stamp['app.js']}"></script></body></html>"""
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -196,7 +242,7 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/live/([\w-]+)(?:\?\d+)?", self.path)
         if m and (frame := newest_frame(m[1])):
             return self.reply(200, frame.read_bytes(), "image/png")
-        m = re.fullmatch(r"/web/([\w-]+\.(css|ttf))(?:\?v=\d+)?", self.path)
+        m = re.fullmatch(r"/web/([\w-]+\.(css|ttf|js))(?:\?v=\d+)?", self.path)
         if m and (ROOT / "web" / m[1]).is_file():
             return self.reply(200, (ROOT / "web" / m[1]).read_bytes(), WEB[m[2]])
         m = re.fullmatch(r"/video/([\w-]+\.mp4)(?:\?v=\d+)?", self.path)
@@ -242,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
         tmp = path.with_suffix(".tmp")
         tmp.write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
         tmp.replace(path)
-        self.reply(303, Location="/")
+        self.reply(303, Location=f"/?show={form['video']}")
 
 
 if __name__ == "__main__":
