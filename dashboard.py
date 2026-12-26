@@ -83,15 +83,9 @@ def clean(title):
     return re.sub(r"\s*#\w+", "", title).strip()
 
 
-def valance():
-    """The scalloped cloth along the top of the stage."""
-    n, w = 12, 100
-    cloth = "".join(f'<path d="M{i * w} 0h{w}v44q-50 62-100 0z" fill="url(#cloth)"/>'
-                    f'<path d="M{i * w} 44q50 62 100 0" fill="none" stroke="#ffc53d" stroke-width="7"/>' for i in range(n))
-    return (f'<svg class="valance" viewBox="0 0 {n * w} 84" preserveAspectRatio="none" aria-hidden="true"><defs>'
-            '<linearGradient id="cloth"><stop stop-color="#7d0a24"/><stop offset=".5" stop-color="#e5304f"/>'
-            f'<stop offset="1" stop-color="#7d0a24"/></linearGradient></defs>{cloth}</svg>')
-
+def newest_frame(key):
+    """The latest finished frame of a video that is still rendering."""
+    return max((ROOT / "build" / key / "frames").glob("f_*.png"), default=None)
 
 def page(pick=None):
     rows, e = videos(), html.escape
@@ -103,11 +97,16 @@ def page(pick=None):
     def source(file):
         return f"/video/{e(file.name)}?v={int(file.stat().st_mtime)}"
 
+    def live(key):
+        return (f'<img class="live" data-live="{e(key)}" src="/live/{e(key)}" alt="Latest frame">' if newest_frame(key)
+                else '<div class="blank">Not started yet</div>')
+
+    art = ""
     stage = '<div class="now"><h1>Your first video will appear here</h1></div>'
     if chosen:
         key, title, file, status, css, note, buttons = chosen
         screen = (f'<video id="player" controls playsinline preload="none" poster="{cover(file)}" src="{source(file)}"></video>' if file.exists()
-                  else f'<div class="dark"><b class="pct">{making.get(key, {}).get("percent", 0)}%</b>Still being made</div>')
+                  else live(key))
         form = (f'<form method="post" action="/decide"><input type="hidden" name="key" value="{KEY}">'
                 f'<input type="hidden" name="video" value="{e(key)}"><button class="yes" name="do" value="approve">Approve</button>'
                 '<button name="do" value="reject">Reject</button></form>') if buttons else ""
@@ -119,33 +118,36 @@ def page(pick=None):
             text = (f'<details class="post"><summary>Caption and hashtags</summary><pre id="caption">{e(item["title"])}\n\n'
                     f'{e(item["description"])}</pre><button id="copy" type="button">Copy caption</button> {save}</details>'
                     f'<p class="tags">{e(tags)}</p>')
+        if file.exists():
+            art = f' style="--art:url({cover(file)})"'
         stage = (f'<div class="screen">{screen}</div><div class="now"><span class="state {css}">{status}</span>'
                  f"<h1>{e(clean(title))}</h1>" + (f"<p>{note}</p>" if note else "") + form + text + "</div>")
     wall = ""
     for key, title, file, status, css, *_ in rows:
         pic = (f'<img src="{cover(file)}" alt="">' if file.exists()
-               else f'<div class="dark"><b>{making.get(key, {}).get("percent", 0)}%</b></div>')
+               else live(key))
         here = ' aria-current="true"' if chosen and key == chosen[0] else ""
-        wall += (f'<a class="poster" href="/?show={e(key)}"{here}><div class="pic screenless">{pic}'
+        wall += (f'<a class="poster" href="/?show={e(key)}"{here}><div class="pic">{pic}'
                  f'<span class="state {css}">{status}</span></div><h3>{e(clean(title))}</h3></a>')
     job = next(iter(sorted(making.values(), key=lambda p: not p["active"])), None)
     night = ""
     if job:
-        night = (f'<section class="band night"><div class="in"><b id="jobname">{"Rendering now" if job["active"] else "Paused"}</b>'
-                 f'<div><p>{e(job["title"])}</p><div class="track"><i id="bar" style="width:{job["percent"]}%"></i></div></div>'
-                 f'<b class="pct">{job["percent"]}%</b></div></section>')
+        night = (f'<section class="night pad"><div class="in"><div><h2 id="jobname">{"Rendering now" if job["active"] else "Paused"}</h2>'
+                 f'<p>{e(job["title"])}</p></div><b class="pct">{job["percent"]}%</b>'
+                 f'<div class="track"><i id="bar" style="width:{job["percent"]}%"></i></div></div></section>')
+    waiting = sum(r[3] == "Waiting for you" for r in rows)
+    count = f"{waiting} waiting for your approval" if waiting else "Nothing is waiting for you"
     planned, slots = youtube.make_plan()[0], ""
     upcoming = {f"{when:%H:%M}": item["title"] for (_, item), when in reversed(planned)}
     for t in sorted(youtube.CONFIG["post_times"]):
         slots += f'<li><b>{dt.time.fromisoformat(t):%I:%M %p}</b>{e(clean(upcoming.get(t, "Open")))}</li>'
     return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
-<title>{NAME}</title><link rel="stylesheet" href="/web/style.css?v={int((ROOT / 'web/style.css').stat().st_mtime)}"></head><body>
-<main><section class="stage"><div class="boards"></div><div class="beam a"></div><div class="beam b"></div>
-<div class="curtain l"></div><div class="curtain r"></div><div class="tie l"></div><div class="tie r"></div>{valance()}
-<p class="brand">{NAME}</p><div class="show">{stage}</div></section>{night}
-<section class="band"><div class="in"><h2>All videos</h2><div class="wall">{wall}</div></div></section>
-<section class="band times"><div class="in"><h2>Daily show times</h2><ol>{slots}</ol></div></section></main>
-<footer><div class="in">{NAME} runs only on this laptop. Nothing is posted without your approval.</div></footer>
+<title>{NAME}</title><link rel="stylesheet" href="/web/app.css?v={int((ROOT / 'web/app.css').stat().st_mtime)}"></head><body>
+<main><section class="stage pad"{art}><div class="art"></div><div class="in"><header><a class="brand" href="/">{NAME}</a><span>{count}</span></header>
+<div class="show">{stage}</div></div></section>{night}
+<section class="lib pad"><div class="in"><h2>Library</h2><div class="wall">{wall}</div></div></section>
+<section class="times pad"><div class="in"><h2>Daily posting times</h2><ol>{slots}</ol></div></section></main>
+<footer class="pad"><div class="in">{NAME} runs only on this laptop. Nothing is posted without your approval.</div></footer>
 <script>{{
 const copy=document.getElementById('copy'),bar=document.getElementById('bar'),player=document.getElementById('player');
 if(copy)copy.onclick=async()=>{{await navigator.clipboard.writeText(document.getElementById('caption').textContent);copy.textContent='Copied'}};
@@ -154,8 +156,10 @@ if(bar)setInterval(async()=>{{try{{
  if(!j){{if(!player||player.paused)location.reload();return}}
  bar.style.width=j.percent+'%';document.querySelector('.night .pct').textContent=j.percent+'%';
  document.getElementById('jobname').textContent=j.active?'Rendering now':'Paused';
+ document.querySelectorAll('[data-live]').forEach(i=>i.src='/live/'+i.dataset.live+'?'+Date.now());
 }}catch{{}}}},15000);
 }}</script></body></html>"""
+
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
@@ -189,6 +193,9 @@ class Handler(BaseHTTPRequestHandler):
         m = re.fullmatch(r"/cover/([\w-]+\.jpg)", self.path)
         if m and (ROOT / "state/covers" / m[1]).is_file():
             return self.reply(200, (ROOT / "state/covers" / m[1]).read_bytes(), "image/jpeg")
+        m = re.fullmatch(r"/live/([\w-]+)(?:\?\d+)?", self.path)
+        if m and (frame := newest_frame(m[1])):
+            return self.reply(200, frame.read_bytes(), "image/png")
         m = re.fullmatch(r"/web/([\w-]+\.(css|ttf))(?:\?v=\d+)?", self.path)
         if m and (ROOT / "web" / m[1]).is_file():
             return self.reply(200, (ROOT / "web" / m[1]).read_bytes(), WEB[m[2]])

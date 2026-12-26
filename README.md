@@ -2,6 +2,10 @@
 
 *Vaada (वादा): a promise. Ours is something amazing, explained in 3D, every day.*
 
+![Three VAADA films side by side: falling into Jupiter, a jet engine opening, and a probe turning to vapor](docs/media/vaada.gif)
+
+**[Visit the website](https://shivarajnkengannavar.github.io/VAADA/)**
+
 Turns a short script into a narrated, subtitled 3D Short, then queues it for approval and scheduled posting. It runs on one ordinary laptop with free tools: Blender, Kokoro, faster-whisper and FFmpeg.
 
 | Part | What it does |

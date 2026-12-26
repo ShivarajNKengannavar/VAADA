@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>VAADA</title>
+<meta name="description" content="Something amazing, explained in 3D. Short films about space, machines and the human body, made on one laptop with free tools.">
+<meta property="og:title" content="VAADA">
+<meta property="og:description" content="Something amazing, explained in 3D.">
+<meta property="og:image" content="https://shivarajnkengannavar.github.io/VAADA/media/planet.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23e0602a'/%3E%3Cpath d='M7 9l9 16 9-16' fill='none' stroke='%23fff' stroke-width='5'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Unbounded;src:url(media/Unbounded.ttf);font-weight:200 900;font-display:swap}
+@font-face{font-family:Figtree;src:url(media/Figtree.ttf);font-weight:300 900;font-display:swap}
+:root{color-scheme:dark;--space:#050507;--cream:#f8ecdc;--jup:#d5521b;--sky:#a9d7f5;--navy:#0a1a2c;--blood:#8e0f1f;--mars:#c4531f}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--space);color:var(--cream);font:18px/1.55 Figtree,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Unbounded,"Arial Black",sans-serif;margin:0;line-height:1.06;letter-spacing:-.03em;text-wrap:balance}
+h2{font-size:clamp(32px,4.6vw,62px);font-weight:700}p{margin:0;max-width:34em}
+img,video{display:block;max-width:100%}a{color:inherit}
+:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+.pad{padding-inline:max(5vw,20px)}.in{max-width:1240px;margin:auto}
+
+.hero{position:relative;isolation:isolate;height:min(100svh,1000px);min-height:600px;overflow:hidden;display:flex;flex-direction:column}
+nav{display:flex;justify-content:space-between;align-items:center;padding-block:22px;font-weight:600}
+nav a,.go{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:99px;text-decoration:none;font-weight:700}
+nav a{border:1.5px solid #fff5}nav a:hover{background:var(--cream);color:var(--space)}
+.planet{position:absolute;z-index:-2;width:min(96vw,112vh);max-width:none;aspect-ratio:1;object-fit:cover;right:-6vw;top:50%;translate:0 -54%;-webkit-mask:radial-gradient(circle closest-side,#000 82%,#0000);mask:radial-gradient(circle closest-side,#000 82%,#0000)}
+.word{position:absolute;inset:auto 0;top:50%;translate:0 -58%;z-index:-1;text-align:center;font-size:21.5vw;font-weight:900;line-height:.8;letter-spacing:-.055em;white-space:nowrap;color:var(--cream)}
+.fall{position:absolute;height:46%;left:49%;top:47%;width:auto;max-width:none;filter:drop-shadow(0 30px 40px #0008)}
+.lead{margin-top:auto;padding-block:0 44px;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:end;justify-content:space-between;position:relative}
+.lead p{font-size:clamp(20px,2.1vw,28px);line-height:1.3;font-weight:500;max-width:19em;text-shadow:0 1px 16px #000}
+.go{background:var(--cream);color:#160a04}.go:hover{background:#fff}
+
+.jup{background:var(--jup);color:#fff6ea}
+.jup .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,6vw,90px);align-items:center;padding-block:clamp(56px,7vw,104px)}
+.txt{display:grid;gap:24px}.big{font:800 clamp(64px,10vw,148px)/.9 Unbounded,sans-serif;letter-spacing:-.06em}
+.clips{position:relative;display:flex;justify-content:center;gap:18px}
+.clips video{width:46%;border-radius:22px;aspect-ratio:9/16;object-fit:cover;background:#7d2c0c;box-shadow:0 26px 50px #4a130099}
+.clips video:last-child{margin-top:64px}.clips video:first-child{margin-bottom:64px}
+
+.eng{background:var(--sky);color:var(--navy)}
+.eng .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,80px);align-items:center}
+.eng img{width:100%;max-width:440px;margin:56px auto;border-radius:30px;background:radial-gradient(circle at 50% 40%,#3b5878,#0a1a2c 78%);box-shadow:0 34px 60px #0a1a2c66}
+.eng .txt{padding-block:clamp(48px,6vw,90px)}
+ol{list-style:none;margin:0;padding:0}
+.cues li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:0 18px;align-items:baseline;padding:11px 0;border-top:1.5px solid #0a1a2c2e}
+.cues time{font-weight:700;font-variant-numeric:tabular-nums}.cues b{font:700 21px/1.2 Unbounded,sans-serif;letter-spacing:-.02em}.cues span{grid-column:2}
+
+.next{display:grid;grid-template-columns:1fr 1fr}
+.next article{padding:clamp(40px,5vw,72px) max(5vw,20px) 0;display:flex;flex-direction:column;gap:18px;overflow:hidden}
+.next h2{font-size:clamp(28px,3.3vw,46px)}.next svg{display:block;width:calc(100% + 2*max(5vw,20px));max-width:none;height:auto;margin:auto calc(-1*max(5vw,20px)) 0}
+.tag{align-self:flex-start;padding:4px 14px;border-radius:99px;background:#0004;font-weight:600;font-size:15px}
+.cut{background:var(--blood);color:#ffe9e4}.vol{background:#f0a868;color:#33100a}.vol .tag{background:#33100a;color:#ffe3c8}
+svg text{font:700 15px Figtree,sans-serif}
+
+.how{padding-block:clamp(60px,8vw,120px)}
+.how .in{display:grid;gap:44px}
+.steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:26px}
+.steps li{border-top:4px solid var(--jup);padding-top:16px}.steps h3{font-size:20px;margin-bottom:8px}.steps p{font-size:16px;color:#d8c9b8}
+.end{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;border-top:1px solid #fff3;padding-top:34px}
+@media(max-width:860px){
+ .word{font-size:20.5vw;top:43%}.planet{width:150vw;right:-52vw;top:44%}.fall{height:38%;left:40%;top:42%}
+ .jup .in,.eng .in,.next{grid-template-columns:minmax(0,1fr)}.eng img{margin:0 auto 52px;max-width:340px}.eng picture{order:2}.eng .txt{padding-bottom:0}
+ .steps{grid-template-columns:minmax(0,1fr)}.next article{padding-top:52px}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <video class="planet" autoplay muted loop playsinline poster="media/planet.jpg" src="media/planet.mp4" aria-hidden="true"></video>
+  <h1 class="word">VAADA</h1>
+  <picture><source srcset="media/astronaut-still.webp" media="(prefers-reduced-motion:reduce)"><img class="fall" src="media/astronaut.webp" alt="An astronaut falling towards Jupiter"></picture>
+  <nav class="pad"><span lang="hi">वादा, a promise</span><a href="https://github.com/ShivarajNKengannavar/VAADA">GitHub</a></nav>
+  <div class="lead pad"><p>Something amazing, explained in 3D, in about thirty seconds.</p><a class="go" href="#jupiter">See the films</a></div>
+</header>
+
+<main>
+<section class="jup pad" id="jupiter"><div class="in">
+  <div class="txt"><h2>What if you fell into Jupiter?</h2>
+    <p>There's no ground to land on. You'd fall through storms and darkness until the pressure crushed metal and the heat turned it to vapor.</p>
+    <div><div class="big">58 min</div><p>is how long NASA's Galileo probe kept sending data on its way down in 1995.</p></div></div>
+  <div class="clips"><video autoplay muted loop playsinline src="media/fall.mp4" aria-label="An astronaut falling through Jupiter's clouds"></video><video autoplay muted loop playsinline src="media/burn.mp4" aria-label="A probe sinking and turning to vapor"></video></div>
+</div></section>
+
+<section class="eng pad"><div class="in">
+  <picture><source srcset="media/engine-still.webp" media="(prefers-reduced-motion:reduce)"><img src="media/engine.webp" alt="A jet engine standing upright, its casing swinging open to show the fan, compressor and turbine"></picture>
+  <div class="txt"><h2>What's really inside a jet engine?</h2>
+    <p>The animation listens to the voice. Each word below sets off a movement at that exact second of the film.</p>
+    <ol class="cues" id="cues"></ol></div>
+</div></section>
+
+<section class="next">
+  <article class="cut"><span class="tag">In production</span><h2>What happens when you get a cut?</h2><p>A ride through a torn blood vessel, as the body squeezes, plugs and rebuilds.</p>
+    <svg viewBox="0 0 600 300" aria-hidden="true"><path d="M0 120Q150 70 300 118T600 108V300H0Z" fill="#5c0813"/><path d="M0 134Q150 84 300 132T600 122V300H0Z" fill="#b3172b"/><g id="cells"></g></svg></article>
+  <article class="vol"><span class="tag">In production</span><h2>The tallest volcano we know of</h2><p>Olympus Mons on Mars, drawn here to the same height scale as Everest.</p>
+    <svg viewBox="0 0 600 300" role="img" aria-label="Height comparison: Olympus Mons about 22 kilometres, Mount Everest 8.8 kilometres, Burj Khalifa 0.8 kilometres">
+      <path d="M150 300L168 262Q250 96 352 70L372 78 392 78 408 68Q540 100 600 176V300Z" fill="#a83c14"/><path d="M392 78L408 68Q540 100 600 176V300H470Q470 160 392 78Z" fill="#7c2609"/>
+      <g transform="translate(66)"><path d="M44 300L88 236 104 246 128 207 152 240 166 232 206 300Z" fill="#4a1a10"/><path d="M128 207L152 240 140 236 131 250 118 238 108 241Z" fill="#fff"/></g>
+      <rect x="20" y="291" width="3" height="9" fill="#33100a"/>
+      <g fill="#33100a"><text x="380" y="50" text-anchor="middle">Olympus Mons, about 22 km</text><text x="128" y="196" text-anchor="middle">Everest, 8.8 km</text><text x="12" y="282">Burj Khalifa</text></g></svg></article>
+</section>
+
+<section class="how pad"><div class="in">
+  <h2>One laptop. Free tools. No stock footage.</h2>
+  <ol class="steps" id="steps"></ol>
+  <div class="end"><p>All the code is public: scenes, narration, subtitles, sound and scheduling.</p><a class="go" href="https://github.com/ShivarajNKengannavar/VAADA">View the code on GitHub</a></div>
+</div></section>
+</main>
+<script>
+{
+const cues=[['0.6 s','inside','The casing swings open'],['3.6 s','swallow','Air streams into the fan'],['12.8 s','squeezed','Spinning blades crush the air'],['17.9 s','burns','Fuel turns to flame'],['21.5 s','melt','The turbine blades glow red'],['24.1 s','cooler air','Blue air covers them']];
+const steps=[['Script','A short story, checked against sources, with cues marked on the words.'],['Voice','Kokoro reads it aloud, and faster-whisper times every word.'],['Scene','Blender builds and films everything from Python code.'],['Finish','FFmpeg adds subtitles and mixes the voice with the sound.'],['Approve','A person watches it before anything is posted.']];
+document.getElementById('cues').innerHTML=cues.map(([t,w,d])=>`<li><time>${t}</time><b>“${w}”</b><span>${d}</span></li>`).join('');
+document.getElementById('steps').innerHTML=steps.map(([h,p])=>`<li><h3>${h}</h3><p>${p}</p></li>`).join('');
+const cells=[[70,190,46,-18],[190,232,54,24],[300,186,44,-8],[408,240,58,14],[520,184,48,-26],[118,276,40,8],[300,284,46,-20],[560,276,50,18]];
+document.getElementById('cells').innerHTML=cells.map(([x,y,r,a])=>`<g transform="translate(${x} ${y}) rotate(${a})"><ellipse cy="7" rx="${r}" ry="${r*.62}" fill="#7a0a18"/><ellipse rx="${r}" ry="${r*.62}" fill="#ee3b45"/><ellipse cy="-2" rx="${r*.55}" ry="${r*.3}" fill="#b91a2b"/></g>`).join('');
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)document.querySelectorAll('video').forEach(v=>{v.autoplay=false;v.pause()});
+}
+</script>
+</body>
+</html>

@@ -46,6 +46,10 @@ ffmpeg("-framerate", 24, "-start_number", first, "-i", outro / "f_%04d.png", "-f
        "-crf", 23, "-preset", "slow", "-movflags", "+faststart", OUT / "planet.mp4")
 ffmpeg("-i", outro / f"f_{last:04d}.png", "-vf", "crop=720:720:0:(ih-720)/2", "-q:v", 3, OUT / "planet.jpg")
 
+for name, start in (("fall", 4.0), ("burn", 20.0)):
+    ffmpeg("-ss", start, "-t", 4.2, "-i", ROOT / "output/jupiter.mp4", "-an", "-vf", "scale=480:-2", "-c:v", "libx264", "-crf", 25,
+           "-preset", "slow", "-pix_fmt", "yuv420p", "-movflags", "+faststart", OUT / f"{name}.mp4")
+
 # README animation: a fall, an engine opening and a probe burning up, side by side.
 film, tall = ROOT / "output/jupiter.mp4", "fps=12,scale=252:448:flags=lanczos"
 ffmpeg("-ss", 3.6, "-t", 4.2, "-i", film, "-framerate", 30, "-start_number", 4, "-i", ENGINE / "f_%04d.png",
