@@ -1,0 +1,21 @@
+{
+  "title": "What's inside a jet engine?",
+  "scene": "jet_engine.py",
+  "sound": "engine",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "lines": [
+    {"text": "{shot:intro}What's really {cue:open}inside| a jet engine?", "pause": 0.35},
+    {"text": "{shot:fan}This giant fan| can {cue:suck}swallow| over a ton of air| every second.", "pause": 0.35},
+    {"text": "{shot:bypass}But most of that air| never touches the fire.| It goes {cue:around}around the core| and does {cue:push}most of the pushing.", "pause": 0.4},
+    {"text": "{shot:compress}The rest gets {cue:squeeze}squeezed,| by row after row| of spinning blades.", "pause": 0.35},
+    {"text": "{shot:burn}Then {cue:fuel}fuel sprays in,| and it {cue:ignite}burns| at up to two thousand| degrees Celsius.", "pause": 0.4},
+    {"text": "{shot:turbine}That's hot enough| to {cue:melt}melt these blades.| So tiny holes| blow {cue:cool}cooler air over them.", "pause": 0.4},
+    {"text": "{shot:finale}And what do| those blades do?| They {cue:spin}spin the fan| that started it all."}
+  ],
+  "sources": [
+    "https://www.grc.nasa.gov/www/k-12/airplane/aturbf.html",
+    "https://aviationweek.com/six-facts-about-trent-xwb-engine",
+    "https://www.aviationpros.com/aircraft-maintenance-technology/engines-parts/aircraft-engines/turbine-engines-parts/press-release/12380729/rolls-royce-corp-one-in-a-million-rolls-royce-trent-xwb-reaches-flight-milestone-as-it-stars-at-dubai-airshow"
+  ]
+}

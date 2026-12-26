@@ -1,0 +1,11 @@
+secrets/
+build/
+downloads/
+output/
+renders/
+state/
+tools/
+venv/
+voices/
+__pycache__/
+*.log

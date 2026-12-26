@@ -1,0 +1,12 @@
+{
+  "post_times": ["09:00", "12:00", "15:00", "18:00", "21:00"],
+  "min_lead_minutes": 30,
+  "require_approval": true,
+  "region": "US",
+  "trend_searches": [
+    "what if you fell into", "what would happen if space", "black hole 3d animation",
+    "what happens inside the sun", "deep ocean what if", "inside a volcano 3d animation",
+    "how it works 3d animation", "what's inside 3d animation", "if earth stopped spinning",
+    "scariest planet", "neutron star what if", "size comparison 3d"
+  ]
+}

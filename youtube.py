@@ -1,0 +1,189 @@
+"""Schedule finished videos on YouTube and look up what is trending.
+
+youtube.py login       sign in once, in the browser
+youtube.py plan        show what would be uploaded and when (needs no login, changes nothing)
+youtube.py schedule    upload approved videos as private, with a publish time on YouTube
+youtube.py trends      rank recent Shorts by how far they outperform their channel's size
+
+Videos wait in queue/*.json. Finished uploads are recorded in state/uploads.json, so nothing
+is posted twice. YouTube itself publishes at the set time, even with this computer off.
+"""
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+CONFIG = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
+SECRET, TOKEN = ROOT / "secrets/client_secret.json", ROOT / "secrets/token.json"
+STATE = ROOT / "state/uploads.json"
+SCOPES = ["https://www.googleapis.com/auth/youtube.force-ssl"]
+
+
+def load_state():
+    return json.loads(STATE.read_text(encoding="utf-8")) if STATE.exists() else {}
+
+
+def save_state(state):
+    STATE.parent.mkdir(exist_ok=True)
+    tmp = STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(state, indent=1), encoding="utf-8")
+    tmp.replace(STATE)
+
+
+def service(interactive=False):
+    from google.auth.transport.requests import Request
+    from google.oauth2.credentials import Credentials
+    from google_auth_oauthlib.flow import InstalledAppFlow
+    from googleapiclient.discovery import build
+    creds = Credentials.from_authorized_user_file(str(TOKEN), SCOPES) if TOKEN.exists() else None
+    if creds and not creds.valid and creds.refresh_token and not interactive:
+        creds.refresh(Request())
+    elif not creds or not creds.valid:
+        if not interactive:
+            sys.exit("Not signed in. Run: youtube.py login")
+        if not SECRET.exists():
+            sys.exit(f"Missing {SECRET}")
+        creds = InstalledAppFlow.from_client_secrets_file(str(SECRET), SCOPES).run_local_server(port=0)
+    TOKEN.write_text(creds.to_json(), encoding="utf-8")
+    return build("youtube", "v3", credentials=creds, cache_discovery=False)
+
+
+def slots(taken, now, count):
+    """The next free posting times, in this computer's time zone."""
+    earliest, day, found = now + dt.timedelta(minutes=CONFIG["min_lead_minutes"]), now.date(), []
+    while len(found) < count:
+        for hhmm in sorted(CONFIG["post_times"]):
+            when = dt.datetime.combine(day, dt.time.fromisoformat(hhmm)).astimezone()
+            if when > earliest and when.isoformat() not in taken and len(found) < count:
+                found.append(when)
+        day += dt.timedelta(days=1)
+    return found
+
+
+def make_plan(now=None):
+    now = now or dt.datetime.now().astimezone()
+    state, ready, waiting = load_state(), [], []
+    for path in sorted((ROOT / "queue").glob("*.json")):
+        item, key = json.loads(path.read_text(encoding="utf-8")), path.stem
+        if key in state:
+            if state[key]["status"] != "scheduled":
+                waiting.append((key, "an upload was interrupted; check YouTube Studio before retrying"))
+            continue
+        if not (ROOT / item["video"]).exists():
+            waiting.append((key, "video file missing"))
+        elif len(item["title"]) > 100:
+            waiting.append((key, "title is over 100 characters"))
+        elif CONFIG["require_approval"] and item.get("approved") is not True:
+            waiting.append((key, "not approved yet"))
+        else:
+            ready.append((key, item))
+    taken = {v["publish_at"] for v in state.values()}
+    return list(zip(ready, slots(taken, now, len(ready)))), waiting
+
+
+def show(plan, waiting):
+    for (key, item), when in plan:
+        print(f"{when:%a %d %b %H:%M}  {key}: {item['title']}".encode("ascii", "replace").decode())
+    for key, why in waiting:
+        print(f"WAITING  {key}: {why}")
+    if not plan:
+        print("Nothing is ready to schedule.")
+
+
+def schedule():
+    from googleapiclient.http import MediaFileUpload
+    plan, waiting = make_plan()
+    show(plan, waiting)
+    if not plan:
+        return
+    yt, state = service(), load_state()
+    for (key, item), when in plan:
+        # Written before the upload starts, so a crash can never lead to a second copy.
+        state[key] = {"status": "uploading", "publish_at": when.isoformat()}
+        save_state(state)
+        body = {
+            "snippet": {"title": item["title"], "description": item["description"],
+                        "tags": item["tags"], "categoryId": item.get("category", "27"),
+                        "defaultLanguage": "en", "defaultAudioLanguage": "en"},
+            "status": {"privacyStatus": "private", "selfDeclaredMadeForKids": False,
+                       "publishAt": when.astimezone(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                       "containsSyntheticMedia": item.get("synthetic", True)},
+        }
+        request = yt.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(
+            str(ROOT / item["video"]), mimetype="video/mp4", chunksize=8 << 20, resumable=True))
+        response = None
+        while response is None:
+            _, response = request.next_chunk(num_retries=5)
+        state[key].update(status="scheduled", video_id=response["id"])
+        save_state(state)
+        print(f"  uploaded https://youtu.be/{response['id']} for {when:%a %d %b %H:%M}")
+        srt = ROOT / item.get("captions", "")
+        if srt.is_file():
+            try:
+                yt.captions().insert(part="snippet", body={"snippet": {
+                    "videoId": response["id"], "language": "en", "name": "English"}},
+                    media_body=MediaFileUpload(str(srt), mimetype="application/octet-stream")).execute(num_retries=3)
+            except Exception as e:      # the video itself is fine without the extra subtitle track
+                print(f"  subtitle file not added: {e}")
+
+
+def seconds(iso):
+    m = re.fullmatch(r"P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso)
+    d, h, mi, s = (int(x or 0) for x in m.groups()) if m else (0, 0, 0, 0)
+    return d * 86400 + h * 3600 + mi * 60 + s
+
+
+def rank(videos, subscribers, now):
+    """Views per day, set against channel size: a small channel with a big hit is the best signal."""
+    rows = []
+    for v in videos:
+        if not 5 <= seconds(v["contentDetails"]["duration"]) <= 90:
+            continue
+        born = dt.datetime.fromisoformat(v["snippet"]["publishedAt"].replace("Z", "+00:00"))
+        days = max((now - born).total_seconds() / 86400, 1)
+        views, subs = int(v["statistics"].get("viewCount", 0)), subscribers.get(v["snippet"]["channelId"], 0)
+        rows.append({"score": round(views / days / max(subs, 1000) ** .5, 1), "views": views,
+                     "views_per_day": round(views / days), "subscribers": subs,
+                     "title": v["snippet"]["title"], "url": f"https://youtube.com/shorts/{v['id']}"})
+    return sorted(rows, key=lambda r: -r["score"])
+
+
+def trends():
+    yt, now = service(), dt.datetime.now(dt.timezone.utc)
+    after = (now - dt.timedelta(days=21)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    ids = set()
+    for q in CONFIG["trend_searches"]:
+        found = yt.search().list(part="id", q=q, type="video", videoDuration="short", order="viewCount",
+                                 publishedAfter=after, regionCode=CONFIG["region"], relevanceLanguage="en",
+                                 maxResults=50).execute(num_retries=3)
+        ids |= {i["id"]["videoId"] for i in found["items"]}
+    ids, videos = sorted(ids), []
+    for i in range(0, len(ids), 50):
+        videos += yt.videos().list(part="snippet,statistics,contentDetails",
+                                   id=",".join(ids[i:i + 50])).execute(num_retries=3)["items"]
+    channels, subs = sorted({v["snippet"]["channelId"] for v in videos}), {}
+    for i in range(0, len(channels), 50):
+        for c in yt.channels().list(part="statistics", id=",".join(channels[i:i + 50])).execute(num_retries=3)["items"]:
+            subs[c["id"]] = int(c["statistics"].get("subscriberCount", 0))
+    rows = rank(videos, subs, now)
+    out = ROOT / "state/trends.json"
+    out.parent.mkdir(exist_ok=True)
+    out.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
+    for r in rows[:25]:
+        print(f"{r['score']:9} {r['views']:>12,} views {r['subscribers']:>11,} subs  "
+              + r["title"].encode("ascii", "ignore").decode())
+
+
+if __name__ == "__main__":
+    command = sys.argv[1] if len(sys.argv) > 1 else "plan"
+    if command == "plan":
+        show(*make_plan())
+    elif command == "login":
+        mine = service(interactive=True).channels().list(part="snippet", mine=True).execute()
+        print("Signed in to channel:", ", ".join(c["snippet"]["title"] for c in mine.get("items", [])) or "NONE FOUND")
+    elif command in ("schedule", "trends"):
+        globals()[command]()
+    else:
+        sys.exit(__doc__)

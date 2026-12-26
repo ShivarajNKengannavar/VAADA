@@ -1,0 +1,18 @@
+{
+  "title": "What if you fell into Jupiter?",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "lines": [
+    {"text": "{shot:dive}What if you fell into Jupiter?", "pause": 0.35},
+    {"text": "You'd hit {shot:clouds}the clouds| at over a hundred thousand| miles an hour.", "pause": 0.35},
+    {"text": "But there's no ground| down there.| You'd just {cue:keep}keep falling.", "pause": 0.35},
+    {"text": "{shot:storm}Winds scream past| at three hundred| miles an hour,| and the {cue:dark}light disappears.", "pause": 0.45},
+    {"text": "{shot:probe}In 1995,| NASA {cue:drop}dropped a probe| in here.| It {cue:timer}lasted less| than an {cue:lost}hour.", "pause": 0.45},
+    {"text": "{shot:deep}Go deeper,| and the pressure| {cue:crush}crushes metal.| Then the {cue:heat}heat| turns it to {cue:vapor}vapor.", "pause": 0.75},
+    {"text": "{shot:outro}You'd never hit| the bottom.| You'd become| part of Jupiter."}
+  ],
+  "sources": [
+    "https://science.nasa.gov/jupiter/jupiter-facts/",
+    "https://science.nasa.gov/mission/galileo-jupiter-atmospheric-probe"
+  ]
+}

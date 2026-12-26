@@ -1,0 +1,37 @@
+"""Run a Blender scene script, restarting it if the graphics driver crashes.
+
+The scene scripts skip frames that are already on disk, so a restart carries on where it stopped.
+Python errors in a scene (exit code 1) are real bugs and are not retried.
+"""
+import os
+import subprocess
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def blender_path():
+    if os.environ.get("BLENDER"):
+        return os.environ["BLENDER"]
+    exe = "blender.exe" if os.name == "nt" else "blender"
+    return str(next((ROOT / "tools").glob(f"blender-*/{exe}")))
+
+
+def finished_frames(args):
+    out = Path(str(args[list(args).index("--out") + 1]))
+    return sum(1 for f in out.glob("*.png") if not f.name.startswith("_partial"))
+
+
+def run_scene(script, args, log, tries=4):
+    """tries counts crashes in a row that produced no new frame."""
+    cmd = [blender_path(), "-b", "--factory-startup", "--python-exit-code", "1",
+           "-P", str(ROOT / "scenes" / script), "--", *map(str, args)]
+    stuck, before = 0, finished_frames(args)
+    while stuck < tries:
+        code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode
+        if code in (0, 1):
+            return code
+        now = finished_frames(args)
+        stuck, before = (0 if now > before else stuck + 1), now
+        print(f"  Blender crashed (code {code}) with {now} frames done, restarting", flush=True)
+    return code

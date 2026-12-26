@@ -1,0 +1,246 @@
+"""Narration, word timings, subtitles and sound bed for one story.
+
+python narrate.py STORY.json VOICE_DIR OUT_DIR
+Writes voice.wav, bed.wav, captions.ass, captions.srt and timing.json.
+
+Markup inside a line:  |  ends a subtitle phrase,  {shot:x} starts shot x at the next word,
+{cue:x} records the time of the next word so the animation can act on it.
+"""
+import difflib
+import json
+import re
+import sys
+import wave
+from pathlib import Path
+
+import numpy as np
+from faster_whisper import WhisperModel
+from kokoro_onnx import Kokoro
+
+story = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+voice_dir, out = Path(sys.argv[2]), Path(sys.argv[3])
+out.mkdir(parents=True, exist_ok=True)
+FPS, LEAD, GAP, TAIL = 30, 0.2, 0.3, 1.1
+name = story["voice"]
+kokoro = Kokoro(str(voice_dir / "kokoro-v1.0.onnx"), str(voice_dir / "voices-v1.0.bin"))
+whisper = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=4,
+                       download_root=str(voice_dir / "whisper"))
+
+
+def save(path, x):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(sr)
+        w.writeframes((np.clip(x, -1, 1) * 32767).astype("<i2").tobytes())
+
+
+def parse(text):
+    """Words, the index of the last word of every phrase, and marks as (kind, name, word index)."""
+    words, breaks, marks = [], [], []
+    for tok in re.findall(r"\{\w+:\w+\}|\||[^\s|{}]+", text):
+        if tok == "|":
+            breaks.append(len(words) - 1)
+        elif tok[0] == "{":
+            kind, value = tok[1:-1].split(":")
+            marks.append((kind, value, len(words)))
+        else:
+            words.append(tok)
+    if not breaks or breaks[-1] != len(words) - 1:
+        breaks.append(len(words) - 1)
+    return words, breaks, marks
+
+
+def word_times(x, words):
+    """Start and end of every script word. Speech recognition gives anchors; numbers it writes
+    differently ("100,000") are filled in between the anchors by word length."""
+    n = int(len(x) * 16000 / sr)
+    y = np.interp(np.arange(n) * sr / 16000, np.arange(len(x)), x).astype(np.float32)
+    heard = [w for s in whisper.transcribe(y, word_timestamps=True, beam_size=5)[0] for w in s.words]
+
+    def key(w):
+        return re.sub(r"[^a-z0-9]", "", w.lower())
+
+    a, b = [key(w) for w in words], [key(w.word) for w in heard]
+    times = [None] * len(words)
+    for i, j, size in difflib.SequenceMatcher(None, a, b, autojunk=False).get_matching_blocks():
+        for k in range(size):
+            times[i + k] = [heard[j + k].start, heard[j + k].end]
+    i, length = 0, len(x) / sr
+    while i < len(words):
+        if times[i]:
+            i += 1
+            continue
+        j = i
+        while j < len(words) and not times[j]:
+            j += 1
+        lo, hi = times[i - 1][1] if i else 0.03, times[j][0] if j < len(words) else length - .03
+        size = np.array([len(w) + 1.5 for w in words[i:j]])
+        cuts = lo + np.concatenate([[0], np.cumsum(size) / size.sum()]) * max(hi - lo, .05)
+        for k in range(i, j):
+            times[k] = [cuts[k - i], cuts[k - i + 1]]
+        i = j
+    return times
+
+
+# ---------- narration, one line at a time ----------
+sr, t = 24000, LEAD
+parts, phrases, shots, cues, lines = [np.zeros(int(LEAD * sr))], [], [], {}, []
+for line in story["lines"]:
+    words, breaks, marks = parse(line["text"])
+    x, sr = kokoro.create(" ".join(words), voice=name, speed=story.get("speed", 1.0),
+                          lang="en-gb" if name[0] == "b" else "en-us")
+    loud = np.flatnonzero(np.abs(x) > .01)
+    x = x[max(0, loud[0] - int(.03 * sr)): loud[-1] + int(.06 * sr)]
+    times = [(t + s, t + e) for s, e in word_times(x, words)]
+    for kind, value, i in marks:
+        when = times[i][0]
+        if kind == "cue":
+            cues[value] = float(when)
+        else:
+            shots.append({"shot": value, "start": max(0, when - .1) if shots else 0.0})
+    first = 0
+    for last in breaks:
+        phrases.append([(words[i], *times[i]) for i in range(first, last + 1)])
+        first = last + 1
+    lines.append((" ".join(words), t, t + len(x) / sr))
+    pause = line.get("pause", GAP)
+    parts += [x, np.zeros(int(pause * sr))]
+    t += len(x) / sr + pause
+total = lines[-1][2] + TAIL
+narration = np.concatenate(parts + [np.zeros(int((TAIL + 1) * sr))])[: int(total * sr)]
+save(out / "voice.wav", narration * .9 / np.abs(narration).max())
+
+edges = [round(s["start"] * FPS) for s in shots] + [round(total * FPS)]
+for s, a, b in zip(shots, edges, edges[1:]):
+    s["start"], s["frames"] = a / FPS, b - a
+at = {s["shot"]: s["start"] for s in shots}
+flashes = []
+if "storm" in at:
+    flashes += [at["storm"] + .55, at["storm"] + 1.75]
+if "lost" in cues:
+    flashes.append(cues["lost"] + .25)
+json.dump({"fps": FPS, "total": edges[-1] / FPS, "shots": shots, "cues": cues, "flashes": flashes},
+          open(out / "timing.json", "w"), indent=1)
+
+
+# ---------- subtitles: a phrase at a time, with the spoken word in yellow ----------
+def stamp(s, srt=False):
+    if srt:
+        ms = round(s * 1000)
+        return f"{ms // 3600000:02d}:{ms // 60000 % 60:02d}:{ms // 1000 % 60:02d},{ms % 1000:03d}"
+    cs = round(s * 100)
+    return f"{cs // 360000}:{cs // 6000 % 60:02d}:{cs // 100 % 60:02d}.{cs % 100:02d}"
+
+
+def rows(words):
+    """Split into two balanced rows when one would be too wide."""
+    if len(" ".join(words)) <= 17:
+        return len(words)
+    return min(range(1, len(words)), key=lambda i: max(len(" ".join(words[:i])), len(" ".join(words[i:]))))
+
+
+ass = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 720", "PlayResY: 1280", "WrapStyle: 2",
+       "[V4+ Styles]",
+       "Format: Name,Fontname,Fontsize,PrimaryColour,OutlineColour,BackColour,Bold,"
+       "BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV",
+       "Style: Cap,Anton,112,&H00FFFFFF,&H00000000,&H80000000,0,1,8,3,5,30,30,0",
+       "Style: Info,Anton,52,&H00FFFFFF,&H00000000,&H80000000,0,1,5,2,8,40,40,0",
+       "[Events]", "Format: Layer,Start,End,Style,Text"]
+for n, ph in enumerate(phrases):
+    shown = [w.upper().strip(".,") for w, _, _ in ph]
+    split = rows(shown)
+    limit = phrases[n + 1][0][1] if n + 1 < len(phrases) else total
+    stop = min(ph[-1][2] + .30, limit)
+    for i, (_, s, _) in enumerate(ph):
+        e = ph[i + 1][1] if i + 1 < len(ph) else stop
+        body = ""
+        for k, w in enumerate(shown):
+            body += (r"\N" if k == split else " " if k else "")
+            body += r"{\c&H2FD9FF&}" + w + r"{\c&HFFFFFF&}" if k == i else w
+        pop = r"{\pos(360,860)" + (r"\fscx90\fscy90\t(0,100,\fscx100\fscy100)" if i == 0 else "") + "}"
+        ass.append(f"Dialogue: 1,{stamp(s)},{stamp(max(e, s + .03))},Cap,{pop}{body}")
+if {"timer", "lost"} <= cues.keys():     # on-screen clock: the probe sent data for 58 minutes
+    a, b, end = cues["timer"], cues["lost"] + .25, at["deep"] - .05
+    steps = 58
+    for m in range(steps + 1):
+        s = a + (b - a) * m / (steps + 1)
+        e = a + (b - a) * (m + 1) / (steps + 1)
+        ass.append(f"Dialogue: 0,{stamp(s)},{stamp(e)},Info,"
+                   + r"{\pos(360,150)}PROBE DATA\N{\fs96}" + f"{m} MIN")
+    ass.append(f"Dialogue: 0,{stamp(b)},{stamp(end)},Info,"
+               + r"{\pos(360,150)\c&H4040FF&}SIGNAL LOST\N{\fs96}58 MIN")
+(out / "captions.ass").write_text("\n".join(ass) + "\n", encoding="utf-8")
+(out / "captions.srt").write_text("\n".join(
+    f"{i}\n{stamp(s, True)} --> {stamp(e, True)}\n{text}\n" for i, (text, s, e) in enumerate(lines, 1)),
+    encoding="utf-8")
+
+# ---------- sound bed: kept out of the range where speech lives ----------
+rng = np.random.default_rng(7)
+N = int(total * sr)
+time = np.arange(N) / sr
+
+
+def band(lo, hi):
+    f = np.fft.rfftfreq(N, 1 / sr)
+    shape = np.exp(-(np.log((f + 1) / np.sqrt(lo * hi)) / np.log(hi / lo)) ** 2 * 4)
+    x = np.fft.irfft(np.fft.rfft(rng.standard_normal(N)) * shape, N)
+    return x / np.abs(x).max()
+
+
+def fade(a, b, soft=.4):
+    return np.clip((time - a) / soft + 1, 0, 1) * np.clip((b - time) / soft + 1, 0, 1)
+
+
+drone = sum(a * np.sin(2 * np.pi * f * time + 1.5 * np.sin(2 * np.pi * .07 * k * time))
+            for k, (f, a) in enumerate([(55, .5), (82.4, .3), (110.3, .22), (164.8, .1)], 1))
+bed = .20 * drone
+if "clouds" in at:
+    bed += fade(at["clouds"], at["outro"]) * .32 * band(45, 170)
+if "storm" in at:
+    howl = .65 + .35 * np.sin(2 * np.pi * .8 * time + 2 * np.sin(2 * np.pi * .23 * time))
+    bed += fade(at["storm"], cues.get("dark", at["probe"])) * howl * .38 * band(180, 700)
+
+
+def hit(when, sound):
+    i = int(max(0, when) * sr)
+    m = min(len(sound), N - i)
+    if m > 0:
+        bed[i:i + m] += sound[:m]
+
+
+d = np.arange(int(2.4 * sr)) / sr
+rumble = band(35, 220)[: len(d)]
+for f in flashes:
+    hit(f, .75 * rumble * np.exp(-1.9 * d) * np.minimum(1, d * 30))
+boom = np.sin(2 * np.pi * (38 * d + 9 * (1 - np.exp(-6 * d)))) * np.exp(-2.4 * d)
+rise = np.linspace(0, 1, int(.8 * sr))
+for shot in ("clouds", "outro"):
+    if shot in at:
+        hit(at[shot] - .8, .22 * band(300, 1500)[: len(rise)] * rise ** 3)
+        hit(at[shot], .6 * boom)
+if "crush" in cues:
+    for off, f in ((0, 92), (.13, 121), (.31, 77)):     # metal giving way
+        ring = sum(np.sin(2 * np.pi * f * h * d) / h for h in (1, 2.76, 5.4)) * np.exp(-9 * d)
+        hit(cues["crush"] + off, .4 * ring)
+if "vapor" in cues:
+    hit(cues["vapor"], .30 * band(500, 2500)[: len(d)] * np.exp(-3 * d) * np.minimum(1, d * 12))
+if story.get("sound") == "engine":       # turbine whine that spools up, rushing air, ignition
+    spool = .55 + .45 * np.clip(time / 5, 0, 1) ** 2
+    turn = 2 * np.pi * np.cumsum(spool) / sr
+    bed += .05 * np.sin(410 * turn) + .035 * np.sin(617 * turn) + .10 * np.sin(103 * turn)
+    air = fade(cues["suck"], cues["push"] + 1.2, .6)
+    bed += (.16 + .30 * air) * band(160, 620) + .16 * band(45, 150)
+    fire = np.clip((time - cues["ignite"]) / .15, 0, 1) * np.clip((at["finale"] + .6 - time) / .8, 0, 1)
+    bed += .34 * fire * band(50, 260)
+    hit(cues["ignite"], .8 * boom)
+    hit(cues["open"], .22 * band(400, 1600)[: len(d)] * np.exp(-5 * d) * np.minimum(1, d * 20))
+    hit(cues["cool"], .20 * band(900, 2600)[: len(d)] * np.exp(-2 * d) * np.minimum(1, d * 6))
+bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
+save(out / "bed.wav", .8 * bed / np.abs(bed).max())
+
+for s in shots:
+    print(f"{s['shot']:7} {s['start']:6.2f}s  {s['frames']} frames")
+print("cues", {k: round(v, 2) for k, v in cues.items()}, f"total {total:.2f}s")
+for ph in phrases:
+    print("  " + " ".join(f"{w}@{s:.2f}" for w, s, _ in ph))
