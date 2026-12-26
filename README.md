@@ -6,6 +6,8 @@
 
 **[Visit the website](https://shivarajnkengannavar.github.io/VAADA/)**
 
+**Approval studio:** [http://localhost:8765](http://localhost:8765) opens only on the computer that runs VAADA. Start it with `Open VAADA.cmd`.
+
 Turns a short script into a narrated, subtitled 3D Short, then queues it for approval and scheduled posting. It runs on one ordinary laptop with free tools: Blender, Kokoro, faster-whisper and FFmpeg.
 
 | Part | What it does |
