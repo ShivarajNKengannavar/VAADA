@@ -3,7 +3,15 @@
   "captions": "output/jupiter.srt",
   "title": "What if you fell into Jupiter? 🪐 #shorts",
   "description": "There's no ground on Jupiter. You'd just keep falling through storms, darkness and crushing pressure. In 1995, NASA's Galileo probe tried it and sent back data for 58 minutes.\n\nSources:\nhttps://science.nasa.gov/jupiter/jupiter-facts/\nhttps://science.nasa.gov/mission/galileo-jupiter-atmospheric-probe\n\nAnimated in 3D, with an AI voice. The probe is a simplified model.\n\n#space #jupiter #whatif",
-  "tags": ["jupiter", "what if", "space", "nasa", "galileo probe", "3d animation", "space facts"],
+  "tags": [
+    "jupiter",
+    "what if",
+    "space",
+    "nasa",
+    "galileo probe",
+    "3d animation",
+    "space facts"
+  ],
   "category": "27",
-  "approved": false
+  "approved": true
 }

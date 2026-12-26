@@ -3,7 +3,15 @@
   "captions": "output/jet_engine.srt",
   "title": "What's really inside a jet engine? ✈️ #shorts",
   "description": "A giant fan, air that never touches the fire, and blades working in gas hot enough to melt them. Here's how a modern jet engine really works.\n\nFigures are for a large modern turbofan such as the Rolls-Royce Trent XWB. The 3D model is simplified.\n\nSources:\nhttps://www.grc.nasa.gov/www/k-12/airplane/aturbf.html\nhttps://aviationweek.com/six-facts-about-trent-xwb-engine\n\nAnimated in 3D, with an AI voice.\n\n#engineering #jetengine #howitworks",
-  "tags": ["jet engine", "how it works", "turbofan", "engineering", "aviation", "airplane", "3d animation"],
+  "tags": [
+    "jet engine",
+    "how it works",
+    "turbofan",
+    "engineering",
+    "aviation",
+    "airplane",
+    "3d animation"
+  ],
   "category": "28",
-  "approved": false
+  "approved": true
 }

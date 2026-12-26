@@ -115,6 +115,25 @@ class Tests(unittest.TestCase):
             ap.upload()
         self.assertEqual(run.call_args.args[0][-1], "schedule")
 
+    def test_uploads_continue_during_a_render(self):
+        self.add("a")
+        twice, calls = threading.Event(), []
+
+        def upload():
+            calls.append(1)
+            if len(calls) == 2:
+                twice.set()
+                raise SystemExit                   # ends the upload thread
+
+        def render(*_):
+            self.assertTrue(twice.wait(10))
+            raise SystemExit                       # ends the main loop
+
+        with mock.patch.multiple(ap, UPLOAD_EVERY=.05, upload=upload, render=render, open_page=lambda: None,
+                                 charging=lambda: True, someone_else_renders=lambda: False), \
+                mock.patch.object(ap.telegram_bot, "run", lambda log: None):
+            self.assertRaises(SystemExit, ap.main)
+
 
 if __name__ == "__main__":
     unittest.main()

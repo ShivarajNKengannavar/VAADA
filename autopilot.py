@@ -25,7 +25,7 @@ STATE = ROOT / "state"
 PYTHON = ROOT / "venv/Scripts/python.exe"
 HIDDEN = subprocess.CREATE_NO_WINDOW
 GENTLE = HIDDEN | subprocess.BELOW_NORMAL_PRIORITY_CLASS       # the laptop stays usable while it renders
-PAUSE, UPLOAD_EVERY, MAX_FAILURES = 30, 15 * 60, 2
+PAUSE, UPLOAD_EVERY, MAX_FAILURES = 30, 5 * 60, 2
 
 
 def log(text):
@@ -148,6 +148,16 @@ def upload():
         log("Upload did not work: " + (out.stderr.strip().splitlines() or ["unknown reason"])[-1][:300])
 
 
+def upload_loop():
+    """Uploads run beside the renders, which take hours."""
+    while True:
+        try:
+            upload()
+        except Exception as e:
+            log(f"Upload problem: {type(e).__name__}: {e}")
+        time.sleep(UPLOAD_EVERY)
+
+
 def open_page():
     with socket.socket() as s:
         s.settimeout(1)
@@ -166,13 +176,10 @@ def main():
         return                                     # already running
     log("Started")
     threading.Thread(target=telegram_bot.run, args=(log,), daemon=True).start()
-    last_upload = -UPLOAD_EVERY
+    threading.Thread(target=upload_loop, daemon=True).start()
     while True:
         try:
             open_page()
-            if time.monotonic() - last_upload >= UPLOAD_EVERY:
-                last_upload = time.monotonic()
-                upload()
             job = next_video()
             if not job:
                 status("Nothing to render")
