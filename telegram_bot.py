@@ -50,15 +50,16 @@ def save(state):
     tmp.replace(ROOT / "state/telegram.json")
 
 
-def call(method, video=None, wait=30, **fields):
+def call(method, video=None, photo=None, wait=30, **fields):
     """One request to Telegram. Errors never contain the token."""
     url = f"https://api.telegram.org/bot{token()}/{method}"
-    if video:
+    file = video or photo
+    if file:
         mark = secrets.token_hex(16)
         body = b"".join(f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode()
                         + (v if isinstance(v, str) else json.dumps(v)).encode() + b"\r\n" for k, v in fields.items())
-        body += (f'--{mark}\r\nContent-Disposition: form-data; name="video"; filename="{video.name}"\r\n'
-                 "Content-Type: video/mp4\r\n\r\n").encode() + video.read_bytes() + f"\r\n--{mark}--\r\n".encode()
+        body += (f'--{mark}\r\nContent-Disposition: form-data; name="{"video" if video else "photo"}"; filename="{file.name}"\r\n'
+                 f"Content-Type: {'video/mp4' if video else 'image/jpeg'}\r\n\r\n").encode() + file.read_bytes() + f"\r\n--{mark}--\r\n".encode()
         kind = f"multipart/form-data; boundary={mark}"
     else:
         body, kind = json.dumps(fields).encode(), "application/json"
@@ -99,6 +100,9 @@ def send_new_videos(state):
         if state["sent"].get(key) == version:
             continue
         text = describe(item, "Ready for you to watch. Post it?")
+        cover = ROOT / "output" / f"{key}_cover.jpg"
+        if cover.is_file():
+            call("sendPhoto", photo=cover, wait=300, chat_id=str(state["owner"]), caption="Cover for the next video. Approving the video approves this too.")
         if file.stat().st_size > MAX_BYTES:
             call("sendMessage", chat_id=state["owner"], text=text + "\n\nToo big to send here. Watch it on the laptop first.",
                  reply_markup=buttons(key, version))

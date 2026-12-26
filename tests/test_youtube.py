@@ -59,6 +59,19 @@ class Tests(unittest.TestCase):
         times = [f"{w:%d %H:%M}" for _, w in youtube.make_plan(now)[0]]
         self.assertEqual(times, ["05 12:00", "05 18:00", "05 21:00", "06 12:00"])
 
+    def test_cover_waits_for_processing_and_is_added_once(self):
+        (self.root / "output").mkdir()
+        (self.root / "output/a_cover.jpg").write_bytes(b"jpg")
+        youtube.save_state({"a": {"status": "scheduled", "publish_at": "x", "video_id": "v1"}})
+        yt = mock.MagicMock()
+        listed = yt.videos.return_value.list.return_value.execute
+        with mock.patch.object(youtube, "service", lambda: yt):
+            for status, calls in (("processing", 0), ("succeeded", 1), ("succeeded", 1)):
+                listed.return_value = {"items": [{"id": "v1", "processingDetails": {"processingStatus": status}}]}
+                youtube.schedule()
+                self.assertEqual(yt.thumbnails.return_value.set.call_count, calls)
+        self.assertTrue(youtube.load_state()["a"]["cover"])
+
     def test_too_close_slot_is_skipped(self):
         self.add("a")
         now = dt.datetime(2027, 1, 5, 11, 45).astimezone()

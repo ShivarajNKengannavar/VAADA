@@ -103,11 +103,41 @@ def show(plan, waiting):
 
 
 def schedule():
-    from googleapiclient.http import MediaFileUpload
     plan, waiting = make_plan()
     show(plan, waiting)
-    if not plan:
+    if plan:
+        upload(plan)
+    add_covers()
+
+
+def add_covers():
+    """Put the cover on each uploaded video, once YouTube has finished processing it."""
+    from googleapiclient.http import MediaFileUpload
+    state = load_state()
+    todo = {k: ROOT / "output" / f"{k}_cover.jpg" for k, v in state.items()
+            if v["status"] == "scheduled" and not v.get("cover") and v.get("cover_tries", 0) < 3}
+    todo = {k: f for k, f in todo.items() if f.is_file()}
+    if not todo:
         return
+    yt = service()
+    found = yt.videos().list(part="processingDetails", id=",".join(state[k]["video_id"] for k in todo)).execute(num_retries=3)
+    ready = {v["id"] for v in found["items"] if v["processingDetails"].get("processingStatus") == "succeeded"}
+    for key, file in todo.items():
+        if state[key]["video_id"] not in ready:
+            continue
+        try:
+            yt.thumbnails().set(videoId=state[key]["video_id"],
+                                media_body=MediaFileUpload(str(file), mimetype="image/jpeg")).execute(num_retries=3)
+            state[key]["cover"] = True
+            print(f"  cover added: {key}")
+        except Exception as e:          # the video itself is fine without it
+            state[key]["cover_tries"] = state[key].get("cover_tries", 0) + 1
+            print(f"  cover not added: {key}: {e}")
+        save_state(state)
+
+
+def upload(plan):
+    from googleapiclient.http import MediaFileUpload
     yt, state = service(), load_state()
     for (key, item), when in plan:
         # Written before the upload starts, so a crash can never lead to a second copy.

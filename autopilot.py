@@ -144,6 +144,8 @@ def upload():
         if "uploaded" in line:
             log(line.strip())
             telegram_bot.notify("Scheduled on YouTube: " + line.strip().removeprefix("uploaded "))
+        elif "cover" in line and "added" in line:
+            log(line.strip())
     if out.returncode:
         log("Upload did not work: " + (out.stderr.strip().splitlines() or ["unknown reason"])[-1][:300])
 

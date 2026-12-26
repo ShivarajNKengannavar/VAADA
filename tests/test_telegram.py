@@ -87,6 +87,12 @@ class Tests(unittest.TestCase):
         os.utime(self.root / "output/a.mp4", (5000, 5000))
         self.assertIn("sendVideo", self.go())
 
+    def test_cover_comes_before_its_video(self):
+        self.pair()
+        (self.root / "output/a_cover.jpg").write_bytes(b"jpg")
+        done = [m for m in self.go() if m.startswith("send")]
+        self.assertEqual(done, ["sendPhoto", "sendVideo"])
+
     def test_approve_then_change_mind(self):
         self.pair()
         yes, no = self.button()

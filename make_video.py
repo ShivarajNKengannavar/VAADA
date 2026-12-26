@@ -49,6 +49,10 @@ custom = json.loads(story.read_text(encoding="utf-8")).get("scene")     # a stor
 shots = {s["shot"]: s["frames"] for s in json.loads(timing.read_text())["shots"]}
 if custom:
     step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", 540))
+    item = ROOT / "queue" / story.name
+    if item.exists() and "cover" in json.loads(item.read_text(encoding="utf-8")):      # a video without a cover is still fine
+        with open(build / "cover.log", "w", encoding="utf-8") as log:
+            print("cover:", "made" if python("cover.py", item)(log) == 0 else "not made, see cover.log", flush=True)
     step("assemble", python("assemble.py", build, ROOT / "fonts", output))
     shutil.copy2(build / "captions.srt", output.with_suffix(".srt"))
     sys.exit(print(f"FINISHED {output}"))
