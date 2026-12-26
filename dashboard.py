@@ -294,11 +294,7 @@ class Handler(BaseHTTPRequestHandler):
         if (not secrets.compare_digest(form.get("key", ""), KEY) or not re.fullmatch(r"[\w-]+", form.get("video", ""))
                 or form.get("do") not in ("approve", "reject") or not path.is_file()):
             return self.reply(403, b"This page is out of date. Go back and refresh it.")
-        item = json.loads(path.read_text(encoding="utf-8"))
-        item["approved"] = True if form["do"] == "approve" else "rejected"
-        tmp = path.with_suffix(".tmp")
-        tmp.write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
-        tmp.replace(path)
+        youtube.decide(form["video"], form["do"] == "approve")
         self.reply(303, Location=f"/?show={form['video']}")
 
 

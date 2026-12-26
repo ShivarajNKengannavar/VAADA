@@ -3,7 +3,8 @@
 Starts at sign-in from a shortcut in the Windows Startup folder. Delete that shortcut to turn it off.
   - renders one queued video at a time, and only while the charger is connected
   - continues an unfinished render from its last saved frame
-  - uploads only videos approved on the private page, and only once YouTube is connected
+  - sends finished videos to the owner's phone for approval, if a Telegram bot is set up
+  - uploads only approved videos, and only once YouTube is connected
 What it is doing: state/autopilot.json. History: state/autopilot.log
 """
 import ctypes
@@ -13,8 +14,11 @@ import msvcrt
 import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
+
+import telegram_bot
 
 ROOT = Path(__file__).resolve().parent
 STATE = ROOT / "state"
@@ -124,6 +128,7 @@ def render(key, item):
         (ROOT / item["video"]).exists() and (ROOT / item["video"]).replace(STATE / f"{key}.failed.mp4")
         record_failure(key)
         log(f"{key} failed (code {job.returncode}); see build/{key}/*.log and state/render.log")
+        telegram_bot.notify(f"Problem: the video \"{key}\" did not render properly.")
 
 
 def upload():
@@ -138,6 +143,7 @@ def upload():
     for line in out.stdout.splitlines():
         if "uploaded" in line:
             log(line.strip())
+            telegram_bot.notify("Scheduled on YouTube: " + line.strip().removeprefix("uploaded "))
     if out.returncode:
         log("Upload did not work: " + (out.stderr.strip().splitlines() or ["unknown reason"])[-1][:300])
 
@@ -159,6 +165,7 @@ def main():
     except OSError:
         return                                     # already running
     log("Started")
+    threading.Thread(target=telegram_bot.run, args=(log,), daemon=True).start()
     last_upload = -UPLOAD_EVERY
     while True:
         try:

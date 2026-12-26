@@ -32,6 +32,16 @@ def save_state(state):
     tmp.replace(STATE)
 
 
+def decide(key, approve):
+    """Record the owner's decision about a queued video."""
+    path = ROOT / "queue" / f"{key}.json"
+    item = json.loads(path.read_text(encoding="utf-8"))
+    item["approved"] = True if approve else "rejected"
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
+    tmp.replace(path)
+
+
 def service(interactive=False):
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
