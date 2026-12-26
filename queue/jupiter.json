@@ -13,5 +13,20 @@
     "space facts"
   ],
   "category": "27",
-  "approved": true
+  "approved": true,
+  "cover": {
+    "frame": "dive/f_0010.png",
+    "front": {
+      "file": "astronaut/a_0075.png",
+      "x": 0.52,
+      "y": 0.33,
+      "size": 0.72,
+      "angle": 12
+    },
+    "words": [
+      "WHAT IF YOU",
+      "*FELL IN?"
+    ],
+    "text_y": 0.6
+  }
 }

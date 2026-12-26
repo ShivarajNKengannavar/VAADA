@@ -13,5 +13,13 @@
     "3d animation"
   ],
   "category": "28",
-  "approved": true
+  "approved": true,
+  "cover": {
+    "frame": "frames/f_0830.png",
+    "words": [
+      "INSIDE A",
+      "*JET ENGINE"
+    ],
+    "text_y": 0.6
+  }
 }
