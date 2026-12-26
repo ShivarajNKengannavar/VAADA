@@ -236,6 +236,24 @@ if story.get("sound") == "engine":       # turbine whine that spools up, rushing
     hit(cues["ignite"], .8 * boom)
     hit(cues["open"], .22 * band(400, 1600)[: len(d)] * np.exp(-5 * d) * np.minimum(1, d * 20))
     hit(cues["cool"], .20 * band(900, 2600)[: len(d)] * np.exp(-2 * d) * np.minimum(1, d * 6))
+if story.get("sound") == "body":         # a heartbeat that races at the cut, then calms down
+    beat, pace = .3, 0
+    lub = np.sin(2 * np.pi * (46 * d + 5 * (1 - np.exp(-9 * d)))) * np.exp(-11 * d)
+    while beat < total - .4:
+        hit(beat, .75 * lub)
+        hit(beat + .20, .45 * lub)
+        beat += .62 + .34 * np.clip((beat - cues["plug"]) / 6, 0, 1)
+    bed += fade(cues["leak"], cues["plug"] + .6, .5) * .20 * band(120, 480)
+    hit(cues["cut"], .40 * band(900, 3000)[: len(d)] * np.exp(-14 * d) * np.minimum(1, d * 60))
+    for cue, size in (("squeeze", .5), ("plug", .5), ("clot", .7), ("gone", .6)):
+        hit(cues[cue], size * boom)
+if story.get("sound") == "wind":         # wind over the peaks, with a deep hit for every reveal
+    gust = .60 + .40 * np.sin(2 * np.pi * .21 * time + 1.4 * np.sin(2 * np.pi * .09 * time))
+    bed += .26 * gust * band(170, 700) + .12 * band(45, 160)
+    for cue, size in (("tower", .5), ("everest", .7), ("olympus", 1.0), ("arizona", .6), ("tiny", .6)):
+        hit(cues[cue], size * boom)
+    for k in range(3):
+        hit(cues["stack"] + .50 * k, .55 * boom)
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

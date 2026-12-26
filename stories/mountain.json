@@ -1,0 +1,21 @@
+{
+  "title": "The tallest volcano we know of",
+  "scene": "mountain.py",
+  "sound": "wind",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "lines": [
+    {"text": "{shot:tower}This is the {cue:tower}tallest building| on Earth.", "pause": 0.35},
+    {"text": "{shot:everest}Next to {cue:everest}Mount Everest,| it almost {cue:vanish}disappears.", "pause": 0.4},
+    {"text": "{shot:mars}But Everest is small| next to {cue:olympus}Olympus Mons,| a volcano on Mars.", "pause": 0.4},
+    {"text": "{shot:stack}It's about| twenty two kilometers tall.| That's {cue:stack}two and a half Everests.", "pause": 0.4},
+    {"text": "{shot:wide}And it's so wide,| it's about the size| of {cue:arizona}Arizona.", "pause": 0.4},
+    {"text": "{shot:slope}Its slopes| are so {cue:gentle}gentle,| you could stand on it| and not see| you're on a mountain.", "pause": 0.4},
+    {"text": "{shot:finale}So how does| our {cue:tiny}tallest building| look now?"}
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Olympus_Mons",
+    "https://science.nasa.gov/photojournal/a-traverse-across-the-summit-of-olympus-mons",
+    "https://hyperphysics.gsu.edu/hbase/solar/marsoly.html"
+  ]
+}

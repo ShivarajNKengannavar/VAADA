@@ -1,0 +1,22 @@
+{
+  "title": "What happens when you get a cut?",
+  "scene": "cut.py",
+  "sound": "body",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "lines": [
+    {"text": "{shot:intro}You just {cue:cut}cut your skin.| Now watch| what your body does.", "pause": 0.35},
+    {"text": "{shot:leak}Blood {cue:leak}rushes out| through the torn vessel.", "pause": 0.35},
+    {"text": "{shot:squeeze}So the vessel {cue:squeeze}squeezes tight,| to slow it down.", "pause": 0.35},
+    {"text": "{shot:plug}Then tiny cells| called platelets| {cue:stick}turn sticky,| and {cue:plug}pile into the gap.", "pause": 0.4},
+    {"text": "{shot:net}A {cue:net}net of fibers| locks them in place.| That's a {cue:clot}blood clot.", "pause": 0.4},
+    {"text": "{shot:hunt}Next, white blood cells| {cue:hunt}hunt the germs| that got in.", "pause": 0.4},
+    {"text": "{shot:heal}And new skin cells| {cue:close}crawl across,| until the gap| is {cue:gone}closed.", "pause": 0.4},
+    {"text": "{shot:finale}All of that,| and you never| had to {cue:ask}think about it."}
+  ],
+  "sources": [
+    "https://www.ncbi.nlm.nih.gov/books/NBK470443/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK535406/",
+    "https://medlineplus.gov/ency/patientinstructions/000741.htm"
+  ]
+}
