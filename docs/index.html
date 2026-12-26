@@ -41,7 +41,7 @@ nav a{border:1.5px solid #fff5}nav a:hover{background:var(--cream);color:var(--s
 
 .eng{background:var(--sky);color:var(--navy)}
 .eng .in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,80px);align-items:center}
-.eng img{width:100%;max-width:440px;margin:56px auto;border-radius:30px;background:radial-gradient(circle at 50% 40%,#3b5878,#0a1a2c 78%);box-shadow:0 34px 60px #0a1a2c66}
+.eng .film{width:100%;max-width:440px;margin:56px auto;border-radius:30px;background:radial-gradient(circle at 50% 40%,#3b5878,#0a1a2c 78%);box-shadow:0 34px 60px #0a1a2c66}
 .eng .txt{padding-block:clamp(48px,6vw,90px)}
 ol{list-style:none;margin:0;padding:0}
 .cues li{display:grid;grid-template-columns:4.2em minmax(0,1fr);gap:0 18px;align-items:baseline;padding:11px 0;border-top:1.5px solid #0a1a2c2e}
@@ -61,7 +61,7 @@ svg text{font:700 15px Figtree,sans-serif}
 .end{display:flex;flex-wrap:wrap;gap:24px;justify-content:space-between;align-items:center;border-top:1px solid #fff3;padding-top:34px}
 @media(max-width:860px){
  .word{font-size:20.5vw;top:43%}.planet{width:150vw;right:-52vw;top:44%}.fall{height:38%;left:40%;top:42%}
- .jup .in,.eng .in,.next{grid-template-columns:minmax(0,1fr)}.eng img{margin:0 auto 52px;max-width:340px}.eng picture{order:2}.eng .txt{padding-bottom:0}
+ .jup .in,.eng .in,.next{grid-template-columns:minmax(0,1fr)}.eng .film{margin:0 auto 52px;max-width:340px}.eng .film{order:2}.eng .txt{padding-bottom:0}
  .steps{grid-template-columns:minmax(0,1fr)}.next article{padding-top:52px}}
 </style>
 </head>
@@ -83,7 +83,7 @@ svg text{font:700 15px Figtree,sans-serif}
 </div></section>
 
 <section class="eng pad"><div class="in">
-  <picture><source srcset="media/engine-still.webp" media="(prefers-reduced-motion:reduce)"><img src="media/engine.webp" alt="A jet engine standing upright, its casing swinging open to show the fan, compressor and turbine"></picture>
+  <video class="film" autoplay muted loop playsinline poster="media/engine.jpg" src="media/engine.mp4" aria-label="A jet engine opens, air flows around it, fuel ignites and the turbine blades glow"></video>
   <div class="txt"><h2>What's really inside a jet engine?</h2>
     <p>The animation listens to the voice. Each word below sets off a movement at that exact second of the film.</p>
     <ol class="cues" id="cues"></ol></div>
