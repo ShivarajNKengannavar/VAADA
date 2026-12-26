@@ -61,7 +61,7 @@ def everest(X, Y):
     rough = fbm(X * .42 + 3, Y * .42, 8, 5, ridged=True) - .55
     foot = 1.3 * step(14 - r, 0, 9) * (.6 + fbm(X * .25, Y * .25, 5, 9, ridged=True))
     z = peaks + rough * np.minimum(peaks * .42, 1.5) * step(r, 0, 1.2) + foot * step(r, .5, 5)
-    return np.maximum(z, 0) * step(16 - r, 0, 5)
+    return np.maximum(z, 0) * step(16 - r, 0, 5) * step(np.hypot(X + 1.7, Y + 7.0), 3.4, 6.6)      # flat ground for the city
 
 
 g = stretched(520, 17, 1.35)
@@ -74,7 +74,11 @@ c = mix((.13, .20, .075), (.24, .20, .14), step(Z + .5 * grain, .4, 2.6))
 c = mix(c, (.17, .155, .15), step(Z + .6 * grain, 2.2, 4.2))
 snow = step(Z + .9 * grain, 4.1, 5.6) * (1 - .88 * step(slope + .5 * grain, 1.25, 2.1))
 c = mix(c, (.90, .94, 1.0), snow)
-earth = ground("everest", X, Y, Z, c, rock)
+edge = step(np.hypot(X - EX, Y - EY), 10, 14.5)
+near_city = 1 - step(np.hypot(X + 1.7, Y + 7.0), 3.2, 5)
+earth_c, earth_low = c, np.maximum(edge, near_city)
+earth_dust = np.maximum(earth_low, 1 - step(Z + .5 * grain, .3, 2.4))
+earth = ground("everest", X, Y, Z - .35 * edge - .12 * near_city, c, rock)
 
 plain_m = material("plain", (.3, .25, .2), .95, tint=True, bump=.12, scale=.8)
 g = stretched(260, 420, 2.6)
@@ -112,8 +116,8 @@ def mars_paint(Z, r, X, Y, s):
     return mix(col, (.32, .115, .055), .75 * step(np.abs(r - .985), .055, .0))
 
 
-OX, OY, OR = 46.0, 34.0, 33.0                        # squeezed in width so that it fits beside Everest
-g = stretched(620, 40, 1.15)
+OX, OY, OR = 33.0, 36.0, 27.0                        # squeezed in width so that it fits beside Everest
+g = stretched(620, 33, 1.15)
 X, Y = np.meshgrid(g, g, indexing="ij")
 r, th = np.hypot(X, Y) / OR, np.arctan2(Y, X)
 Z = olympus(r, th, X, Y, 1 / OR)
@@ -125,10 +129,10 @@ g = np.concatenate([stretched(560, 420, 1.2)])
 X, Y = np.meshgrid(g, g, indexing="ij")
 r, th = np.hypot(X, Y) / RW, np.arctan2(Y, X)
 Z = olympus(r, th, X, Y, 1 / RW)
-wide_col = mars_paint(Z, r, X, Y, 1 / RW)
+wide_col = mix(mars_paint(Z, r, X, Y, 1 / RW), (.30, .115, .050), step(r, 1.0, 1.25))
 wide = ground("wide", X, Y, Z, wide_col, material("mars_wide", (.5, .2, .1), .92, tint=True, bump=.25, scale=.09), WIDE)
 far = ground("far", *np.meshgrid(np.array([-9000., 9000]), np.array([-9000., 9000]), indexing="ij"), np.full((2, 2), -.4),
-             np.tile((.60, .27, .125), (4, 1)), plain_m, WIDE)
+             np.tile((.30, .115, .050), (4, 1)), plain_m, WIDE)
 
 # Arizona's border, drawn as a glowing line that lies on the ground, at the same scale.
 AZ = np.array([(-114.05, 37.0), (-109.05, 37.0), (-109.05, 31.33), (-111.07, 31.33), (-114.81, 32.50), (-114.72, 32.72),
@@ -136,9 +140,9 @@ AZ = np.array([(-114.05, 37.0), (-109.05, 37.0), (-109.05, 31.33), (-111.07, 31.
                (-114.74, 36.05), (-114.05, 36.20), (-114.05, 37.0)])
 az = np.stack([(AZ[:, 0] + 111.75) * 111.3 * math.cos(math.radians(34.2)), (AZ[:, 1] - 34.25) * 111.0], -1)
 path = np.concatenate([np.linspace(p_, q_, max(2, int(np.hypot(*(q_ - p_)) / 6)), endpoint=False) for p_, q_ in zip(az, az[1:])])
-path_z = olympus(np.hypot(*path.T) / RW, np.arctan2(path[:, 1], path[:, 0]), path[:, 0], path[:, 1], 1 / RW) + 2.5
+path_z = olympus(np.hypot(*path.T) / RW, np.arctan2(path[:, 1], path[:, 0]), path[:, 0], path[:, 1], 1 / RW) * 0 + 26
 d = np.roll(path, -1, 0) - np.roll(path, 1, 0)
-side = np.stack([-d[:, 1], d[:, 0]], -1) / np.linalg.norm(d, axis=1, keepdims=True) * 4.2
+side = np.stack([-d[:, 1], d[:, 0]], -1) / np.linalg.norm(d, axis=1, keepdims=True) * 5.5
 n = len(path)
 v = np.concatenate([np.column_stack([path - side, path_z]), np.column_stack([path + side, path_z])])
 az_ob = mesh("arizona", v, [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], glowing("line", (1, .85, .10), 1.6))
@@ -203,9 +207,9 @@ X, Y = np.meshgrid(g + EX, g + EY, indexing="ij")
 Z = everest(X, Y)
 Z = Z * EVEREST / Z.max()
 floor_ = np.percentile(Z, 6)
-Z = np.maximum(Z - floor_, 0) * step(3.6 - np.maximum(np.abs(X - EX), np.abs(Y - EY)), 0, .5)
+Z = np.maximum(Z - floor_, 0) * step(3.6 - np.hypot(X - EX, Y - EY), 0, 3.0) ** .8
 Z *= EVEREST / Z.max()
-ghosts, GX, GY = [], 11.5, 13.0
+ghosts, GX, GY = [], 2.5, 26.0
 for k in range(3):
     keep = Z if k < 2 else np.minimum(Z, EVEREST * .475)     # the last one is only as tall as is still needed
     ob = mesh("ghost", np.stack([X - EX, Y - EY, keep], -1).reshape(-1, 3), grid_faces(110, 110), ghost_m)
@@ -254,8 +258,18 @@ for s_ in (-1, 1):
     limb((s_ * .27, 0, 1.42), (s_ * .37, -.03, 1.13), .105, .085, suit)
     limb((s_ * .37, -.03, 1.13), (s_ * .33, .10, .88), .085, .07, suit)
 limb((0, 0, 1.02), (0, 0, 1.38), .22, .235, suit)
-limb((-.10, -.24, 1.12), (-.10, -.24, 1.45), .12, .12, trim)
-limb((.10, -.24, 1.12), (.10, -.24, 1.45), .12, .12, trim)
+for size_, at_, mat_ in (((.44, .22, .62), (0, -.27, 1.27), suit), ((.455, .235, .07), (0, -.27, 1.42), trim), ((.26, .06, .20), (0, -.39, 1.18), stone)):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=SLOPE + Vector(at_))
+    o_ = bpy.context.object
+    o_.scale = size_
+    bpy.ops.object.transform_apply(location=False, rotation=False)
+    bev = o_.modifiers.new("b", "BEVEL")
+    bev.width, bev.segments = .03, 4
+    o_.data.materials.append(mat_)
+for s_ in (-1, 1):
+    for z_, x_, r_ in ((.50, .16, .118), (.22, .17, .106)):
+        bpy.ops.mesh.primitive_torus_add(major_radius=r_, minor_radius=.016, location=SLOPE + Vector((s_ * x_, 0, z_)))
+        bpy.context.object.data.materials.append(trim if z_ > .4 else stone)
 for mat, r_, at in ((suit, .185, (0, 0, 1.70)), (visor, .160, (0, .055, 1.70))):
     o_ = ball("helmet", mat, r_, 4)
     o_.location = SLOPE + Vector(at)
@@ -277,11 +291,11 @@ def label(key, text, at, size, colour=(1, 1, 1)):
 
 label("burj", "BURJ KHALIFA\n828 m", (BX, BY, BURJ * 1.05), .050)
 label("everest", "MOUNT EVEREST\n8,849 m", (EX, EY, EVEREST + .3), .040)
-label("olympus", "OLYMPUS MONS\nabout 22 km", (OX - 12, OY - 8, OLYMPUS + 1.0), .040, (1, .80, .30))
+label("olympus", "OLYMPUS MONS\nabout 22 km", (OX - 7, OY, OLYMPUS + 1.2), .040, (1, .80, .30))
 label("tiny", "BURJ KHALIFA\n\u25BC", (BX, BY, BURJ * 1.4), .036, (1, .85, .10))
 label("arizona", "ARIZONA", WIDE + Vector((0, -120, 40)), .055, (1, .85, .10))
 for k, word in enumerate(("1", "2", "2.5")):
-    label(f"n{k}", word, (GX, GY - 4.5, EVEREST * (k + .30) - (1.9 if k == 2 else 0)), .060)
+    label(f"n{k}", word, (GX, GY, EVEREST * (k + .30) - (1.9 if k == 2 else 0)), .060)
 
 
 def show(key, amount):
@@ -292,9 +306,10 @@ def show(key, amount):
             continue
         toward = cam.location - at
         dist = toward.length
-        ob.location = at + toward.normalized() * dist * push * .1
+        away = max(.04, dist * .03)               # held close to the lens, so no mountain can cover it
+        ob.location = cam.location - toward.normalized() * away * (1 - push * .1)
         ob.rotation_euler = cam.rotation_euler
-        ob.scale = (size * dist * 2 * math.tan(cam.data.angle / 2) * (.7 + .3 * amount),) * 3
+        ob.scale = (size * away * 2 * math.tan(cam.data.angle / 2) * (.7 + .3 * amount),) * 3
 
 
 note = bpy.data.curves.new("note", "FONT")
@@ -304,7 +319,7 @@ note_ob = link(bpy.data.objects.new("note", note))
 note_ob.parent = cam
 
 # ---------- sky and sun ----------
-sun = light("SUN", (-6, -5, 6.5), (0, 0, 0), (1, .95, .87), 4.2, .03)
+sun = light("SUN", (-6, -5, 6.5), (0, 0, 0), (1, .95, .87), 5.0, .03)
 sc.world = bpy.data.worlds.new("sky")
 sc.world.use_nodes = True
 wt = sc.world.node_tree
@@ -319,12 +334,12 @@ SKY = {"earth": ((.62, .76, .92), (.07, .21, .52)), "mars": ((.80, .53, .34), (.
 # ---------- camera ----------
 CAM = {
     "tower": ((BX - .75, BY - 1.5, .10), (BX, BY, .42), (BX - .55, BY - 2.0, .62), (BX, BY, .46), 40),
-    "everest": ((BX - .6, BY - 2.6, .8), (BX, BY, .6), (-2.5, -24, 6.0), (2.2, 0, 4.2), 40),
-    "mars": ((-2.5, -24, 6.0), (2.2, 0, 4.2), (-4, -66, 17), (17, 10, 9.5), 42),
-    "stack": ((-4, -66, 17), (17, 10, 9.5), (4, -50, 13), (17, 12, 10.5), 42),
-    "wide": (WIDE + Vector((-60, -900, 640)), WIDE + Vector((0, -20, 0)), WIDE + Vector((40, -640, 1080)), WIDE + Vector((0, -20, 0)), 40),
+    "everest": ((BX - .6, BY - 2.6, .8), (BX, BY, .6), (-2.5, -24, 6.0), (1.3, 0, 4.2), 40),
+    "mars": ((-2.5, -24, 6.0), (1.3, 0, 4.2), (10, -200, 30), (18, 20, 7.5), 40),
+    "stack": ((9, -200, 30), (17.5, 26, 9.5), (8, -178, 26), (17, 26, 10.0), 20.5),
+    "wide": (WIDE + Vector((-120, -1250, 1350)), WIDE + Vector((0, -20, 0)), WIDE + Vector((0, -620, 1760)), WIDE + Vector((0, -20, 0)), 40),
     "slope": (SLOPE + Vector((3.4, -4.6, 1.5)), SLOPE + Vector((0, .5, 1.35)), SLOPE + Vector((-2.6, -7.2, 2.3)), SLOPE + Vector((0, 1.5, 1.5)), 42),
-    "finale": ((-4, -66, 17), (17, 10, 9.5), (BX - 1.1, BY - 3.4, .75), (BX, BY, .75), 42),
+    "finale": ((10, -200, 30), (18, 20, 7.5), (BX - 1.1, BY - 3.4, .75), (BX, BY, .75), 42),
 }
 cam.data.clip_start, cam.data.clip_end, cam.data.shift_y = .02, 20000, -.05
 compare_only = [earth, big, plain, city_ob, *tower]
@@ -335,8 +350,13 @@ def pose(t):
     if k == "finale":                                # hold on the giants, then dive to the tiny tower
         x = ease(t, C["tiny"] - .1, END - .15)
         p0, q0, p1, q1, fov = CAM[k]
-        s_ = x ** .55 if x > 0 else 0
-        aim(Vector(p0).lerp(Vector(p1), s_), Vector(q0).lerp(Vector(q1), min(1, s_ * 1.15)), fov)
+        s_ = (1 - .014 ** x) / (1 - .014)            # closes in by the same factor every moment
+        turn = ease(s_, 0, .8)
+        aim(Vector(p0).lerp(Vector(p1), s_), Vector(q0).lerp(Vector(q1), turn), 20.5 + (fov - 20.5) * s_)
+    elif k == "mars":
+        p0, q0, p1, q1, fov = CAM[k]
+        s_ = ease(t, SHOTS[k][0], SHOTS[k][1] - .3)
+        aim(Vector(p0).lerp(Vector(p1), s_ ** 1.6), Vector(q0).lerp(Vector(q1), s_), fov / (1 + .95 * s_))
     elif k == "everest":                             # pull back faster and faster, as distances multiply
         p0, q0, p1, q1, fov = CAM[k]
         x = ease(t, SHOTS[k][0], C["vanish"] + .4)
@@ -344,18 +364,25 @@ def pose(t):
         aim(Vector(p0).lerp(Vector(p1), s_), Vector(q0).lerp(Vector(q1), min(1, s_ * 1.3)), fov)
     else:
         fly(CAM, t)
+    look_at = {"wide": 1500, "slope": 6}.get(k, (cam.location - Vector((BX, BY, .5))).length)
+    cam.data.clip_start = max(.01, .018 * look_at)
     place_ = "wide" if k == "wide" else "slope" if k == "slope" else "compare"
     for ob in compare_only:
         ob.hide_render = place_ != "compare"
+    earth.hide_render = place_ != "compare" or k == "stack"
     wide.hide_render = far.hide_render = place_ != "wide"
+    slope_ob.hide_render = place_ != "slope"
     red = ease(t, SHOTS["mars"][0] + .2, C["olympus"] + .2) if place_ == "compare" else 1.0
     red *= 1 - ease(t, C["tiny"], END - .3) if k == "finale" else 1
     big.hide_render = place_ != "compare" or red < .01
     big.location.z = -23 * (1 - ease(t, SHOTS["mars"][0] + .1, C["olympus"] + .5)) if k == "mars" else 0
-    set_tint(plain, earth_col * (1 - red) + mars_col * red)
+    if place_ == "compare":
+        set_tint(plain, earth_col * (1 - red) + mars_col * red)
+        dust = (earth_low * (1 - red) + earth_dust * red)[..., None]
+        set_tint(earth, earth_c * (1 - dust) + (np.array((.27, .275, .14)) * (1 - red) + np.array((.58, .265, .12)) * red) * dust)
     for e_, i in ((low, 0), (high, 1)):
         e_.color = (*(np.array(SKY["earth"][i]) * (1 - red) + np.array(SKY["mars"][i]) * red), 1)
-    wt.nodes["Background"].inputs[1].default_value = .75 - .15 * red
+    wt.nodes["Background"].inputs[1].default_value = .55 - .08 * red
     sun.data.color = (1, .95 - .08 * red, .87 - .20 * red)
 
     for i, ob in enumerate(ghosts):                  # the Everests drop into place one by one

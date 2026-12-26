@@ -39,17 +39,18 @@ def gash(z, t, y=0.0):
     k = np.clip((z - (ZC + .3)) / (TOP - ZC - .3), 0, 1)
     w = (.24 + 1.0 * k ** 1.25) * opened(t)
     heal = np.clip(closed(t) * 1.7 - .7 * k, 0, 1)
-    return np.maximum(w * (1 - heal * heal * (3 - 2 * heal)), .004) * (1 + .10 * np.sin(3.1 * y + 5 * z))
+    ends = np.sqrt(np.clip(1 - (y / (DEPTH * .97)) ** 2, 0, 1))        # the cut narrows to nothing further back
+    return np.maximum(w * (1 - heal * heal * (3 - 2 * heal)), 0) * (1 + .10 * np.sin(3.1 * y + 5 * z)) * ends
 
 
 def skin_top(x, y, t):
-    lip = .20 * np.exp(-((np.abs(x) - gash(TOP, t)) / .55) ** 2) * opened(t) * (1 - closed(t))
+    lip = .07 * np.exp(-((np.abs(x) - gash(TOP, t)) / .55) ** 2) * opened(t) * (1 - closed(t))
     return TOP + .06 * noise2(x * 1.6 + 9, y * 1.6, 3) + .025 * noise2(x * 6, y * 6 + 4, 5) + lip
 
 
 # ---------- tissue ----------
 tissue = material("tissue", (.8, .4, .35), .48, tint=True, bump=.22, scale=7, coat=.25)
-LAYERS = [(-5.0, (.80, .52, .20)), (-3.1, (.86, .60, .27)), (-2.9, (.66, .18, .17)), (.6, (.78, .28, .25)),
+LAYERS = [(-5.0, (.93, .60, .17)), (-3.1, (.97, .70, .27)), (-2.9, (.66, .18, .17)), (.6, (.78, .28, .25)),
           (1.35, (.86, .40, .34)), (1.42, (.55, .20, .16)), (1.62, (.88, .52, .40)), (2.2, (.93, .66, .52))]
 
 
@@ -239,8 +240,9 @@ travel = np.concatenate([[0], np.cumsum([1.15 - .75 * tight(i / FPS) for i in ra
 
 
 def place(ob, at, rot=None, size=1.0):
+    size = float(size)
     ob.hide_render = size < .02
-    ob.location, ob.scale = at, (size,) * 3
+    ob.location, ob.scale = [float(c) for c in at], (size,) * 3
     if rot is not None:
         ob.rotation_euler = rot
 
@@ -296,7 +298,7 @@ def pose(t):
         place(ob, at, size=on)
     for i, ob in enumerate(germs):
         alive = between(t, SHOTS["leak"][0], C["hunt"] + eaten[i], .25)
-        ob.hide_render = alive < .02 or t < SHOTS["hunt"][0] - .3
+        ob.hide_render = bool(alive < .02 or t < SHOTS["hunt"][0] - .3)
         ob.location = g_home[i] + .035 * np.sin(np.array((5, 4, 6)) * t + i)
         ob.rotation_euler = (.3 * i, 1.1 * i + .4 * math.sin(3 * t + i), i)
         ob.scale = np.array((1.9, 1, 1)) * alive
