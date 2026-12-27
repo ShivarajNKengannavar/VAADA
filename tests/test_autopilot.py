@@ -64,6 +64,16 @@ class Tests(unittest.TestCase):
         self.assertEqual(ap.keep_awake(False), 0x80000001)      # Windows returns the setting before the call
         self.assertEqual(ap.keep_awake(False), 0x80000000)
 
+    def test_charger_alert_once_per_wait(self):
+        self.addCleanup(ap.charger_alert, None)
+        with mock.patch.object(ap.telegram_bot, "notify") as notify, mock.patch.object(ap.time, "monotonic") as clock:
+            for now, title, sent in ((0, "A", 0), (60, "A", 0), (130, "A", 1), (900, "A", 1), (930, None, 1),
+                                     (960, "A", 1), (1000, None, 1), (1030, "A", 1), (1160, "A", 2)):
+                clock.return_value = now
+                ap.charger_alert(title)
+                self.assertEqual(notify.call_count, sent, now)
+        self.assertIn("charger", notify.call_args.args[0])
+
     def test_untested_story_is_left_alone(self):
         (self.root / "stories/cut.json").write_text("{}")
         self.assertIsNone(ap.next_video())

@@ -25,7 +25,7 @@ STATE = ROOT / "state"
 PYTHON = ROOT / "venv/Scripts/python.exe"
 HIDDEN = subprocess.CREATE_NO_WINDOW
 GENTLE = HIDDEN | subprocess.BELOW_NORMAL_PRIORITY_CLASS       # the laptop stays usable while it renders
-PAUSE, UPLOAD_EVERY, MAX_FAILURES = 30, 5 * 60, 2
+PAUSE, UPLOAD_EVERY, MAX_FAILURES, ALERT_AFTER = 30, 5 * 60, 2, 2 * 60
 
 
 def log(text):
@@ -58,6 +58,21 @@ def charging():
 def keep_awake(on):
     """Stop Windows from sleeping when idle, so approvals and uploads get through. The screen may still turn off."""
     return ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0)) & 0xFFFFFFFF
+
+
+_wait = {"since": None, "told": False}
+
+
+def charger_alert(title):
+    """Tell the owner once when a video has been waiting for the charger; None means nothing is waiting."""
+    if title is None:
+        _wait.update(since=None, told=False)
+        return
+    if _wait["since"] is None:
+        _wait["since"] = time.monotonic()
+    if not _wait["told"] and time.monotonic() - _wait["since"] >= ALERT_AFTER:
+        _wait["told"] = True
+        telegram_bot.notify(f"🔌 Please plug in the charger. \"{title}\" is waiting to render.")
 
 
 def failures():
@@ -190,6 +205,7 @@ def main():
             open_page()
             keep_awake(charging())
             job = next_video()
+            charger_alert(job[1].get("title", job[0]).split(" #")[0] if job and not charging() else None)
             if not job:
                 status("Nothing to render")
             elif not charging():
