@@ -50,16 +50,16 @@ def save(state):
     tmp.replace(ROOT / "state/telegram.json")
 
 
-def call(method, video=None, photo=None, wait=30, **fields):
+def call(method, video=None, photo=None, document=None, wait=30, **fields):
     """One request to Telegram. Errors never contain the token."""
     url = f"https://api.telegram.org/bot{token()}/{method}"
-    file = video or photo
+    file = video or photo or document
     if file:
         mark = secrets.token_hex(16)
         body = b"".join(f'--{mark}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n'.encode()
                         + (v if isinstance(v, str) else json.dumps(v)).encode() + b"\r\n" for k, v in fields.items())
-        body += (f'--{mark}\r\nContent-Disposition: form-data; name="{"video" if video else "photo"}"; filename="{file.name}"\r\n'
-                 f"Content-Type: {'video/mp4' if video else 'image/jpeg'}\r\n\r\n").encode() + file.read_bytes() + f"\r\n--{mark}--\r\n".encode()
+        body += (f'--{mark}\r\nContent-Disposition: form-data; name="{"video" if video else "photo" if photo else "document"}"; filename="{file.name}"\r\n'
+                 f"Content-Type: {'video/mp4' if video else 'image/jpeg' if photo else 'application/octet-stream'}\r\n\r\n").encode() + file.read_bytes() + f"\r\n--{mark}--\r\n".encode()
         kind = f"multipart/form-data; boundary={mark}"
     else:
         body, kind = json.dumps(fields).encode(), "application/json"
