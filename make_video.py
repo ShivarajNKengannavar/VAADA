@@ -13,6 +13,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "pipeline"))
 from blender_run import repeated, run_scene  # noqa: E402
+import hashtags  # noqa: E402
 
 story = Path(sys.argv[1]).resolve()
 name = story.stem
@@ -56,6 +57,11 @@ if custom:
     if item.exists() and "cover" in json.loads(item.read_text(encoding="utf-8")):      # a video without a cover is still fine
         with open(build / "cover.log", "w", encoding="utf-8") as log:
             print("cover:", "made" if python("cover.py", item)(log) == 0 else "not made, see cover.log", flush=True)
+    if item.exists():                                                                  # before the video appears, so the owner sees them
+        try:
+            print("hashtags:", *(hashtags.apply(item) or ["kept"]), flush=True)
+        except (OSError, ValueError, KeyError) as e:
+            print("hashtags: kept,", e, flush=True)
     step("assemble", python("assemble.py", build, ROOT / "fonts", output))
     shutil.copy2(build / "captions.srt", output.with_suffix(".srt"))
     sys.exit(print(f"FINISHED {output}"))

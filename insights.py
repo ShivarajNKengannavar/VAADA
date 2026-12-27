@@ -11,6 +11,7 @@ import re
 import statistics
 import sys
 
+import hashtags
 import youtube
 
 HIT, FLOP, CHECK_DAYS, WEEK, MAX_CHANNELS = 3, .5, 3, 7, 45
@@ -126,6 +127,7 @@ def tick(now=None):
         return
     hits, hooks = winners()
     write("insights.json", {"winners": now.isoformat()})
+    hashtags.refresh()
     if hits:
         lines = [f"{i}. {plain(r['title'])[:80]}\n   {r['views']:,} views, {r['times']:,.0f}x that channel's usual" for i, r in enumerate(hits[:5], 1)]
         notify("\U0001f525 This week's winning Shorts\n\n" + "\n".join(lines) + f"\n\nBest title style: {hooks[0]['style']}\n\nOpen Claude and say \"suggest topics\" to use these.")

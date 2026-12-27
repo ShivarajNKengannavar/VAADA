@@ -2,7 +2,7 @@
   "video": "output/petrol.mp4",
   "captions": "output/petrol.srt",
   "title": "How does a petrol pump know when to stop? ⛽ #shorts",
-  "description": "The nozzle has no electronics in it. Flowing fuel sucks air in through a tiny hole at the tip. When the tank fills up and fuel covers that hole, the suction jumps, bends a rubber disc and lets the valve snap shut. Click.\n\nThe 3D model is simplified to show the idea; real nozzles differ in shape.\n\nSources:\nhttps://patents.google.com/patent/US2320033\nhttps://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4016910\n\nAnimated in 3D, with an AI voice.\n\n#howitworks #engineering #cars",
+  "description": "The nozzle has no electronics in it. Flowing fuel sucks air in through a tiny hole at the tip. When the tank fills up and fuel covers that hole, the suction jumps, bends a rubber disc and lets the valve snap shut. Click.\n\nThe 3D model is simplified to show the idea; real nozzles differ in shape.\n\nSources:\nhttps://patents.google.com/patent/US2320033\nhttps://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4016910\n\nAnimated in 3D, with an AI voice.\n\n#engineering #howitworks #3danimation #petrolpump #mechanicalengineering #technology #science #youtubeshorts",
   "tags": [
     "petrol pump",
     "gas pump",
@@ -21,5 +21,11 @@
       "*KNOW?"
     ],
     "text_y": 0.66
-  }
+  },
+  "themes": [
+    "machines"
+  ],
+  "topic_tags": [
+    "petrolpump"
+  ]
 }

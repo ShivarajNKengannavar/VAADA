@@ -2,7 +2,7 @@
   "video": "output/mountain.mp4",
   "captions": "output/mountain.srt",
   "title": "What makes Mount Everest look tiny? 🌋 #shorts",
-  "description": "Olympus Mons on Mars is about 22 km tall, roughly two and a half times the height of Mount Everest, and about as wide as Arizona.\n\nIn the side-by-side view, heights are to scale but widths are not. The 3D models are simplified.\n\nSources:\nhttps://en.wikipedia.org/wiki/Olympus_Mons\nhttps://science.nasa.gov/photojournal/a-traverse-across-the-summit-of-olympus-mons\nhttps://hyperphysics.gsu.edu/hbase/solar/marsoly.html\n\nAnimated in 3D, with an AI voice.\n\n#mars #space #olympusmons",
+  "description": "Olympus Mons on Mars is about 22 km tall, roughly two and a half times the height of Mount Everest, and about as wide as Arizona.\n\nIn the side-by-side view, heights are to scale but widths are not. The 3D models are simplified.\n\nSources:\nhttps://en.wikipedia.org/wiki/Olympus_Mons\nhttps://science.nasa.gov/photojournal/a-traverse-across-the-summit-of-olympus-mons\nhttps://hyperphysics.gsu.edu/hbase/solar/marsoly.html\n\nAnimated in 3D, with an AI voice.\n\n#3danimation #space #science #mars #youtubeshorts #sizecomparison #physics #animation",
   "tags": [
     "olympus mons",
     "mars",
@@ -13,7 +13,7 @@
     "3d animation"
   ],
   "category": "28",
-  "approved": false,
+  "approved": true,
   "cover": {
     "frame": "frames/f_0257.png",
     "words": [
@@ -21,5 +21,12 @@
       "*EVEREST"
     ],
     "text_y": 0.62
-  }
+  },
+  "themes": [
+    "space",
+    "size"
+  ],
+  "topic_tags": [
+    "mars"
+  ]
 }

@@ -78,7 +78,7 @@ class Tests(unittest.TestCase):
 
     def test_weekly_digest_once_a_week(self):
         hit = [{"title": "Why?", "views": 9, "times": 9.0}], [{"style": "Why..."}]
-        with mock.patch.object(insights, "winners", return_value=hit):
+        with mock.patch.object(insights, "winners", return_value=hit), mock.patch.object(insights.hashtags, "refresh"):
             counts = [len(self.said(insights.tick, T0 + dt.timedelta(days=d))) for d in (0, 1, 6.9, 7.1)]
         self.assertEqual(counts, [1, 0, 0, 1])
 
