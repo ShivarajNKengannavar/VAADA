@@ -265,6 +265,21 @@ if story.get("sound") == "pump":         # a motor hum and rushing fuel that sto
     hit(cues["click"] + .085, .6 * snap)
     for cue, size in (("open", .5), ("cover", .6), ("click", .7)):
         hit(cues[cue], size * boom)
+if story.get("sound") == "metal":        # steel ringing: a knock, a ball at a time, the cage, then a fast smooth whirr
+    def ring(f, size, fall):
+        return size * sum(np.sin(2 * np.pi * f * h * d) / (1 + k) for k, h in enumerate((1, 2.76, 5.4))) * np.exp(-fall * d)
+    for k in range(3):
+        hit(cues["try"] + .16 + .62 * k, ring(1150, .30, 22))
+    first, gap = cues["drop"] - .15, (at["center"] - .75 - cues["drop"] + .15) / 7      # the same times as scenes/bearing.py
+    for k in range(8):
+        hit(first + gap * k + .39, ring(1500 + 90 * k, .34, 14))
+    hit(cues["slide"] + .40, ring(620, .45, 12))
+    hit(cues["push"] + .45, ring(540, .40, 12))
+    hit(cues["snap"] + .10, ring(820, .60, 9))
+    for cue, size in (("small", .6), ("apart", .5), ("gap", .7), ("snap", .8)):
+        hit(cues[cue], size * boom)
+    whirr = np.clip((time - cues["spin"] + .3) / 1.5, 0, 1)
+    bed += whirr * (.14 * band(500, 1500) + .06 * np.sin(2 * np.pi * np.cumsum(120 + 150 * whirr) / sr))
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

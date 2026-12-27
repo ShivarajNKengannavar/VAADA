@@ -35,6 +35,14 @@ class Tests(unittest.TestCase):
     def test_gives_up_without_progress(self):
         self.assertEqual(self.run_with([3] * 9, 0), (3, 5))
 
+    def test_damaged_pictures_are_removed(self):
+        end = b"\0\0\0\0IEND\xaeB`\x82"
+        for name, data in (("f_0000.png", b"x" * 50 + end), ("f_0001.png", b"\0" * 62), ("f_0002.png", b"")):
+            (self.out / name).write_bytes(data)
+        with mock.patch("sys.stdout", io.StringIO()):
+            br.drop_damaged(self.out)
+        self.assertEqual([f.name for f in self.out.glob("*.png")], ["f_0000.png"])
+
     def test_identical_pictures_are_noticed(self):
         self.assertEqual(br.repeated(self.out), 1.0)
         for i in range(100):

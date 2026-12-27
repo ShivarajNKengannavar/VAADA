@@ -1,0 +1,25 @@
+{
+  "video": "output/bearing.mp4",
+  "captions": "output/bearing.srt",
+  "title": "How do the balls get inside a ball bearing? 🤔 #shorts",
+  "description": "The gap between the rings is smaller than the balls, so you can't push them in. The trick is to slide the inner ring to one side. That opens a gap big enough for the balls. Then the ring goes back to the middle, the balls are spread out, and a cage keeps them apart. It's called the Conrad method.\n\nThe 3D model is simplified to show the idea.\n\nSources:\nhttps://en.wikipedia.org/wiki/Ball_bearing\nhttps://www.picard.de/en/blog/blog-posts/ingenieurskunst-im-rillenkugellager-die-konstruktion-mittels-conrad-und-nutfuell-radiallager-methode/\n\nAnimated in 3D, with an AI voice.\n\n#howitworks #engineering #howitsmade",
+  "tags": [
+    "ball bearing",
+    "how it works",
+    "how it's made",
+    "engineering",
+    "mechanical engineering",
+    "bearing assembly",
+    "3d animation"
+  ],
+  "category": "28",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0425.png",
+    "words": [
+      "HOW DO THEY",
+      "*GET IN?"
+    ],
+    "text_y": 0.72
+  }
+}

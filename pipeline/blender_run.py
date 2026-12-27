@@ -30,10 +30,22 @@ def finished_frames(args):
     return sum(1 for f in out.glob("*.png") if not f.name.startswith("_partial"))
 
 
+def drop_damaged(folder):
+    """A power cut or crash can leave half-written pictures; remove them so they are drawn again."""
+    for f in Path(folder).glob("f_*.png"):
+        with open(f, "rb") as h:
+            h.seek(max(0, f.stat().st_size - 12))
+            whole = h.read() == b"\0\0\0\0IEND\xaeB`\x82"
+        if not whole:
+            f.unlink()
+            print(f"  {f.name} was damaged, drawing it again", flush=True)
+
+
 def run_scene(script, args, log, tries=4):
     """tries counts crashes in a row that produced no new frame."""
     cmd = [blender_path(), "-b", "--factory-startup", "--python-exit-code", "1",
            "-P", str(ROOT / "scenes" / script), "--", *map(str, args)]
+    drop_damaged(args[list(args).index("--out") + 1])
     stuck, before = 0, finished_frames(args)
     while stuck < tries:
         code = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT).returncode

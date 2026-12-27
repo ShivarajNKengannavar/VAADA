@@ -1,0 +1,21 @@
+{
+  "title": "How do the balls get inside a ball bearing?",
+  "scene": "bearing.py",
+  "sound": "metal",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "punch": ["small", "gap", "snap"],
+  "lines": [
+    {"text": "{shot:intro}These balls| are {cue:locked}trapped in here.| So how did they| get inside?", "pause": 0.35},
+    {"text": "{shot:nogap}You can't {cue:try}push one in.| The gap| is {cue:small}too small.", "pause": 0.4},
+    {"text": "{shot:trick}Here's the trick.| Take it {cue:apart}apart,| and {cue:slide}slide the inner ring| to one side.", "pause": 0.4},
+    {"text": "{shot:gap}Now there's| a {cue:gap}big gap.| So the balls| {cue:drop}drop right in.", "pause": 1.3},
+    {"text": "{shot:center}Next, {cue:push}push the ring| back to the middle,| and {cue:spread}spread the balls out.", "pause": 0.4},
+    {"text": "{shot:cage}Then a {cue:cage}metal cage| {cue:snap}closes around them,| so they can't| bunch up again.", "pause": 0.4},
+    {"text": "{shot:finale}Now it {cue:spin}spins,| and nothing| can fall out."}
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Ball_bearing",
+    "https://www.picard.de/en/blog/blog-posts/ingenieurskunst-im-rillenkugellager-die-konstruktion-mittels-conrad-und-nutfuell-radiallager-methode/"
+  ]
+}
