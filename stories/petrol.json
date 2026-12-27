@@ -1,0 +1,22 @@
+{
+  "title": "How does a petrol pump know when to stop?",
+  "scene": "petrol.py",
+  "sound": "pump",
+  "voice": "af_heart",
+  "speed": 0.97,
+  "punch": ["open", "cover", "click"],
+  "lines": [
+    {"text": "{shot:intro}This nozzle| has {cue:none}no electronics.| So how does it know| your tank is full?", "pause": 0.35},
+    {"text": "{shot:open}Look {cue:open}inside.| When you squeeze,| {cue:flow}fuel rushes through.", "pause": 0.35},
+    {"text": "{shot:narrow}It speeds through| a {cue:narrow}narrow gap,| and that {cue:suck}sucks in air.", "pause": 0.35},
+    {"text": "{shot:tip}The air comes| from a {cue:hole}tiny hole,| right at the tip.", "pause": 0.35},
+    {"text": "{shot:rise}But as your tank fills,| the fuel {cue:rise}climbs,| until it {cue:cover}covers the hole.", "pause": 0.4},
+    {"text": "{shot:snap}No more air.| So the {cue:pull}suction jumps,| {cue:bend}bends a rubber disc,| and {cue:click}click!| The valve snaps shut.", "pause": 0.45},
+    {"text": "{shot:finale}No computer.| Just a {cue:end}tiny hole| that ran out of air."}
+  ],
+  "sources": [
+    "https://patents.google.com/patent/US2320033",
+    "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/4016910",
+    "https://image-ppubs.uspto.gov/dirsearch-public/print/downloadPdf/8662119"
+  ]
+}

@@ -192,6 +192,15 @@ def fly(path, t):
     return k, x
 
 
+def is_blank(path):
+    """A graphics driver that has run out of memory saves empty, fully see-through pictures without any error."""
+    im = bpy.data.images.load(path)
+    px = np.empty(len(im.pixels), np.float32)
+    im.pixels.foreach_get(px)
+    bpy.data.images.remove(im)
+    return px[3::4].max() == 0
+
+
 def render_all(pose, transparent=True, exposure=-.2):
     r = sc.render
     r.engine = "BLENDER_EEVEE"
@@ -213,5 +222,9 @@ def render_all(pose, transparent=True, exposure=-.2):
         r.filepath = tmp
         t0 = time.time()
         bpy.ops.render.render(write_still=True)
+        if is_blank(tmp):
+            print(f"BLANK {f}: the graphics driver gave up", flush=True)
+            os.remove(tmp)
+            os._exit(3)                              # blender_run.py starts Blender again from this frame
         os.replace(tmp, path)
         print(f"FRAME {f} {time.time() - t0:.1f}s", flush=True)

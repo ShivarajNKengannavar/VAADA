@@ -5,9 +5,17 @@ Python errors in a scene (exit code 1) are real bugs and are not retried.
 """
 import os
 import subprocess
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+PAUSE = 10       # seconds for the driver to recover
+
+
+def repeated(folder):
+    """Share of frames that are byte-for-byte the same size as another: near zero for a real animation."""
+    sizes = [f.stat().st_size for f in Path(folder).glob("f_*.png")]
+    return max(map(sizes.count, set(sizes))) / len(sizes) if sizes else 1.0
 
 
 def blender_path():
@@ -34,4 +42,5 @@ def run_scene(script, args, log, tries=4):
         now = finished_frames(args)
         stuck, before = (0 if now > before else stuck + 1), now
         print(f"  Blender crashed (code {code}) with {now} frames done, restarting", flush=True)
+        time.sleep(PAUSE)
     return code

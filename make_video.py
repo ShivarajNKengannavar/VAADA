@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "pipeline"))
-from blender_run import run_scene  # noqa: E402
+from blender_run import repeated, run_scene  # noqa: E402
 
 story = Path(sys.argv[1]).resolve()
 name = story.stem
@@ -50,6 +50,8 @@ custom, width = told.get("scene"), told.get("width", 1080)     # a story with it
 shots = {s["shot"]: s["frames"] for s in json.loads(timing.read_text())["shots"]}
 if custom:
     step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", width))
+    if repeated(build / "frames") > .1:
+        sys.exit("frames FAILED: too many identical pictures, so something went wrong in the render")
     item = ROOT / "queue" / story.name
     if item.exists() and "cover" in json.loads(item.read_text(encoding="utf-8")):      # a video without a cover is still fine
         with open(build / "cover.log", "w", encoding="utf-8") as log:

@@ -255,6 +255,16 @@ if story.get("sound") == "wind":         # wind over the peaks, with a deep hit 
         hit(cues[cue], size * boom)
     for k in range(3):
         hit(cues["stack"] + .50 * k, .55 * boom)
+if story.get("sound") == "pump":         # a motor hum and rushing fuel that stop dead at the click
+    on = fade(cues["flow"], cues["click"] - .02, .05) * np.clip((time - cues["flow"]) / .4 + 1, 0, 1)
+    bed += on * (.30 * band(220, 900) + .10 * np.sin(2 * np.pi * 98 * time) + .05 * np.sin(2 * np.pi * 196 * time))
+    climb = np.clip((time - cues["rise"]) / (cues["cover"] - cues["rise"]), 0, 1)       # the tone rises as the tank fills
+    bed += on * (climb > 0) * .10 * np.sin(2 * np.pi * np.cumsum(180 + 260 * climb ** 2) / sr)
+    snap = band(1200, 4200)[: len(d)] * np.exp(-55 * d) + .7 * np.sin(2 * np.pi * 150 * d) * np.exp(-26 * d)
+    hit(cues["click"], 1.5 * snap)
+    hit(cues["click"] + .085, .6 * snap)
+    for cue, size in (("open", .5), ("cover", .6), ("click", .7)):
+        hit(cues[cue], size * boom)
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 
