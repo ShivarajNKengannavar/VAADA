@@ -58,6 +58,12 @@ class Tests(unittest.TestCase):
         self.add("refused", 98, approved="rejected")
         self.assertEqual(ap.next_video()[0], "old")
 
+    def test_awake_only_while_asked(self):
+        self.addCleanup(ap.keep_awake, False)
+        ap.keep_awake(True)
+        self.assertEqual(ap.keep_awake(False), 0x80000001)      # Windows returns the setting before the call
+        self.assertEqual(ap.keep_awake(False), 0x80000000)
+
     def test_untested_story_is_left_alone(self):
         (self.root / "stories/cut.json").write_text("{}")
         self.assertIsNone(ap.next_video())

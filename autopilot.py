@@ -55,6 +55,11 @@ def charging():
     return bool(ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(p))) and p.ac == 1
 
 
+def keep_awake(on):
+    """Stop Windows from sleeping when idle, so approvals and uploads get through. The screen may still turn off."""
+    return ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0)) & 0xFFFFFFFF
+
+
 def failures():
     path = STATE / "failures.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -117,6 +122,7 @@ def render(key, item):
                 unplugged = 0 if charging() else unplugged + 1
                 if unplugged >= 3:                 # ignores a loose plug that comes straight back
                     stop_tree(job)
+                    keep_awake(False)
                     log(f"Charger removed, {key} paused; it continues from its last frame")
                     return
         except BaseException:
@@ -182,6 +188,7 @@ def main():
     while True:
         try:
             open_page()
+            keep_awake(charging())
             job = next_video()
             if not job:
                 status("Nothing to render")
