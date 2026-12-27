@@ -75,9 +75,10 @@ def grade(rgba):
     img = rgba[..., :3] * alpha + backdrop * (1 - alpha)
     small = cv2.resize(img, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     vivid = small.max(2, keepdims=True) - small.min(2, keepdims=True)       # coloured light, not white paint
-    bright = small * np.clip((vivid - 70) / 90, 0, 1)
+    share = np.clip((vivid - 70) / 90, 0, 1)
+    bright = small * share * min(1, .12 / max(float(share.mean()), 1e-6))    # a scene that is colourful all over must not wash out
     bloom = .55 * cv2.GaussianBlur(bright, (0, 0), 5 * W / 720) + .50 * cv2.GaussianBlur(bright, (0, 0), 18 * W / 720)
-    return np.clip((img + cv2.resize(bloom, (W, H))) * vignette, 0, 255).astype(np.uint8)
+    return np.clip((img + cv2.resize(bloom, (W, H)) * (1 - .6 * img / 255)) * vignette, 0, 255).astype(np.uint8)
 
 
 # Small camera punches: one settles the opening, the others land on the cues the story lists.
