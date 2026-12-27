@@ -47,21 +47,21 @@ def font(name, size, weight):
 
 def profile(mark, size=1080):
     s = size * 2
-    page = backdrop(s, s, [(s * .5, s * .36, s * .30, (255, 96, 20), .62), (s * .5, s * .9, s * .4, (40, 70, 190), .35)])
-    put(page, mark, (s * .5, s * .485), s * .60)
+    page = backdrop(s, s, [(s * .5, s * .46, s * .30, (45, 110, 255), .62), (s * .5, s * 1.0, s * .3, (150, 60, 230), .35)])
+    put(page, mark, (s * .5, s * .51), s * .79 * mark.height / mark.width)
     return page.convert("RGB").resize((size, size), Image.LANCZOS)
 
 
-def banner(mark, planet, bearing, w, h, unit, side):
-    """unit: size of the middle block. side: how far the pictures are from the middle."""
+def banner(mark, planet, bearing, w, h, unit, side, size):
+    """unit: size of the middle block. side, size: how far the pictures are from the middle, and how tall."""
     cx, cy = w / 2, h / 2
-    page = backdrop(w, h, [(cx - side, cy, unit * 1.5, (255, 90, 20), .42), (cx + side, cy, unit * 1.5, (40, 95, 255), .50), (cx, cy, unit * 1.6, (30, 45, 110), .45)])
-    put(page, planet, (cx - side, cy), unit * 1.75)
-    put(page, bearing, (cx + side, cy), unit * 1.6)
+    page = backdrop(w, h, [(cx - side, cy, unit * 1.5, (150, 60, 230), .38), (cx + side, cy, unit * 1.5, (150, 60, 230), .38), (cx, cy, unit * 1.9, (35, 95, 235), .50)])
+    put(page, planet, (cx - side, cy), size)
+    put(page, bearing, (cx + side, cy), size)
     d = ImageDraw.Draw(page)
     big, small = font("Unbounded.ttf", unit * .27, 800), font("Figtree.ttf", unit * .118, 600)
     lines = [("VAADA", big, CREAM), ("EXPLAINS", big, ORANGE)]
-    tag = "See inside everything, in 3D"
+    tag = "A promise to show you what's inside"
     wide = max([d.textlength(t, big) for t, _, _ in lines] + [d.textlength(tag, small)])
     mark_h = unit * .80
     mark_w, gap = mark.width * mark_h / mark.height, unit * .14
@@ -82,6 +82,7 @@ if __name__ == "__main__":
     out.mkdir(parents=True, exist_ok=True)
     mark.save(out / "mark.png")
     profile(mark).save(out / "1_profile_picture.png")
-    # YouTube: phones show only the middle 1546x423. Facebook: phones cut the sides, computers the top and bottom.
-    banner(mark, planet, bearing, 2560, 1440, 400, 1000).save(out / "2_youtube_banner.png")
-    banner(mark, planet, bearing, 1640, 624, 275, 680).save(out / "3_facebook_cover.png")
+    # YouTube shows only the middle strip: 1546x423 on phones, 1855x423 on tablets, 2560x423 on computers. The words fit the
+    # smallest one, and the pictures sit outside the tablet strip, so nothing is ever cut in half. Facebook: phones cut the sides.
+    banner(mark, planet, bearing, 2560, 1440, 400, 1105, 325).save(out / "2_youtube_banner.png")
+    banner(mark, planet, bearing, 1640, 624, 270, 686, 250).save(out / "3_facebook_cover.png")
