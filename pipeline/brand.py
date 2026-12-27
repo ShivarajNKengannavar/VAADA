@@ -1,88 +1,78 @@
-"""Builds the profile picture and the page banners from the rendered mark (scenes/logo.py).
+"""Draws the VAADA logo and every picture made from it: two hands that make a V and keep a planet safe, like a promise.
 
-python pipeline/brand.py MARK.png BEARING.png OUT_DIR
+python pipeline/brand.py        (writes to brand/, uses the installed Chrome or Edge to turn the drawings into PNG)
 """
-import sys
+import subprocess
+import tempfile
+import time
 from pathlib import Path
 
-import cv2
-import numpy as np
-from PIL import Image, ImageDraw, ImageFont
-
 ROOT = Path(__file__).resolve().parent.parent
-CREAM, ORANGE = (255, 243, 226), (255, 150, 62)
+OUT = ROOT / "brand"
+INDIGO, ORANGE, CREAM, GOLD = "#1E0B4E", "#FF6B2C", "#FFF4E4", "#FFCB45"
+BROWSERS = (r"C:\Program Files\Google\Chrome\Application\chrome.exe", r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe")
 
 
-def cutout(path):
-    """Read a render as 8-bit RGBA, cropped to what is visible."""
-    im = cv2.imread(str(path), cv2.IMREAD_UNCHANGED)
-    if im.dtype == np.uint16:
-        im = (im / 257).round().astype(np.uint8)
-    im = Image.fromarray(cv2.cvtColor(im, cv2.COLOR_BGRA2RGBA))
-    return im.crop(im.getchannel("A").point(lambda x: 255 * (x > 12)).getbbox())
+def hand(c):
+    fingers = (("M272,250 C286,212 290,164 283,124", 21), ("M294,250 C311,206 317,152 309,102", 21), ("M313,250 C333,210 341,164 335,120", 21),
+               ("M331,246 C350,216 360,186 358,154", 19.5), ("M238,284 L257.5,205", 21))
+    return (f'<path d="M205,362 L205,338 L250,222 L262,226 L341,232 L365,190 C358,272 292,344 205,362 Z" fill="{c}"/>'
+            f'<g fill="none" stroke="{c}" stroke-linecap="round">' + "".join(f'<path d="{d}" stroke-width="{w}"/>' for d, w in fingers) + "</g>")
 
 
-def backdrop(w, h, spots):
-    """Deep blue with soft coloured light. spots: (x, y, reach, colour, strength) in pixels."""
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    px = np.zeros((h, w, 3), np.float32) + (9, 13, 30)
-    for cx, cy, reach, colour, strength in spots:
-        px += np.exp(-((x - cx) ** 2 + (y - cy) ** 2) / (2 * reach ** 2))[..., None] * np.array(colour, np.float32) * strength
-    px += np.random.default_rng(3).normal(0, 1.1, (h, w, 1))          # a little grain, so the glow has no visible steps
-    return Image.fromarray(np.clip(px, 0, 255).astype(np.uint8)).convert("RGBA")
+def mark(left=ORANGE, right=CREAM, orb=GOLD, back=INDIGO):
+    """Everything inside x 32..368 and y 91..362 of a 400 x 400 drawing. back is the colour behind it."""
+    return (f'{hand(right)}<g transform="matrix(-1 0 0 1 400 0)">{hand(left)}</g>'
+            f'<g transform="rotate(-18 200 152)"><clipPath id="orb"><circle cx="200" cy="152" r="50"/></clipPath><circle cx="200" cy="152" r="50" fill="{orb}"/>'
+            f'<g clip-path="url(#orb)" fill="none" stroke="{back}" stroke-width="8" stroke-linecap="round"><path d="M140,143 Q200,157 260,143"/><path d="M192,169 Q222,172 260,162"/></g></g>')
 
 
-def put(page, im, centre, height, angle=0):
-    im = im.resize((round(im.width * height / im.height), round(height)), Image.LANCZOS)
-    if angle:
-        im = im.rotate(angle, Image.BICUBIC, expand=True)
-    page.paste(im, (round(centre[0] - im.width / 2), round(centre[1] - im.height / 2)), im)
+def svg(inner, box="0 0 400 400", size=""):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{box}" role="img" aria-label="VAADA" {size}>{inner}</svg>'
 
 
-def font(name, size, weight):
-    f = ImageFont.truetype(str(ROOT / "docs/media" / name), round(size))
-    f.set_variation_by_axes([weight])
-    return f
+def shot(html, path, w, h):
+    """Turn a page into a PNG. Chrome sometimes stays open after saving, so our own copy is closed once the file is there."""
+    exe = next(p for p in BROWSERS if Path(p).exists())
+    path.unlink(missing_ok=True)
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+        page = Path(tmp, "page.html")
+        page.write_text(f"<!DOCTYPE html><meta charset=utf-8><style>*{{margin:0;box-sizing:border-box}}</style>{html}", encoding="utf-8")
+        p = subprocess.Popen([exe, "--headless=new", "--disable-gpu", "--no-first-run", f"--user-data-dir={tmp}\\profile", f"--window-size={w},{h}",
+                              "--force-device-scale-factor=1", "--hide-scrollbars", "--default-background-color=00000000", "--virtual-time-budget=1500",
+                              f"--screenshot={path}", page.as_uri()], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        end = time.time() + 50
+        while time.time() < end and p.poll() is None and not (path.exists() and path.stat().st_size):
+            time.sleep(.3)
+        time.sleep(1.5)
+        subprocess.run(["taskkill", "/PID", str(p.pid), "/T", "/F"], capture_output=True)
+    if not path.exists():
+        raise SystemExit(f"{path.name} was not made")
 
 
-def profile(mark, size=1080):
-    s = size * 2
-    page = backdrop(s, s, [(s * .5, s * .46, s * .30, (45, 110, 255), .62), (s * .5, s * 1.0, s * .3, (150, 60, 230), .35)])
-    put(page, mark, (s * .5, s * .51), s * .79 * mark.height / mark.width)
-    return page.convert("RGB").resize((size, size), Image.LANCZOS)
-
-
-def banner(mark, planet, bearing, w, h, unit, side, size):
-    """unit: size of the middle block. side, size: how far the pictures are from the middle, and how tall."""
-    cx, cy = w / 2, h / 2
-    page = backdrop(w, h, [(cx - side, cy, unit * 1.5, (150, 60, 230), .38), (cx + side, cy, unit * 1.5, (150, 60, 230), .38), (cx, cy, unit * 1.9, (35, 95, 235), .50)])
-    put(page, planet, (cx - side, cy), size)
-    put(page, bearing, (cx + side, cy), size)
-    d = ImageDraw.Draw(page)
-    big, small = font("Unbounded.ttf", unit * .27, 800), font("Figtree.ttf", unit * .118, 600)
-    lines = [("VAADA", big, CREAM), ("EXPLAINS", big, ORANGE)]
-    tag = "A promise to show you what's inside"
-    wide = max([d.textlength(t, big) for t, _, _ in lines] + [d.textlength(tag, small)])
-    mark_h = unit * .80
-    mark_w, gap = mark.width * mark_h / mark.height, unit * .14
-    left = cx - (mark_w + gap + wide) / 2
-    put(page, mark, (left + mark_w / 2, cy - unit * .02), mark_h)
-    x = left + mark_w + gap
-    for (t, f, colour), y in zip(lines, (-.24, .06)):
-        d.text((x, cy + unit * y), t, colour, f, anchor="lm")
-    d.text((x + unit * .01, cy + unit * .31), tag, (205, 216, 240), small, anchor="lm")
-    print(w, h, "middle block is", round(mark_w + gap + wide), "wide")
-    return page.convert("RGB")
+def banner(path, w, h, unit):
+    """unit is the height of the hands; everything else follows from it."""
+    fonts = "".join(f"@font-face{{font-family:{n};src:url({(ROOT / 'docs/media' / f'{n}.ttf').as_uri()});font-weight:200 900}}" for n in ("Unbounded", "Figtree"))
+    rings = "".join(f'<circle cx="{w / 2}" cy="{h / 2}" r="{unit * k:.0f}" fill="{c}"/>' for k, c in ((3.75, "#220E58"), (3.05, "#281265"), (2.35, "#2E1673")))
+    dots = "".join(f'<circle cx="{w / 2 + unit * x}" cy="{h / 2 + unit * y}" r="{unit * r}" fill="{c}"/>'
+                   for x, y, r, c in ((-3.04, -.24, .085, GOLD), (3.03, .33, .06, ORANGE), (-3.74, .28, .05, CREAM), (3.73, -.35, .10, GOLD)))
+    back = "#2E1673"
+    shot(f"""<style>{fonts}body{{width:{w}px;height:{h}px;background:{INDIGO};overflow:hidden}}
+.sky{{position:absolute;inset:0}}.row{{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:{unit * .2}px}}
+b{{display:block;font:800 {unit * .325}px/1.06 Unbounded;letter-spacing:-.03em;color:{CREAM}}}b+b{{color:{ORANGE}}}
+p{{font:600 {unit * .137}px/1 Figtree;color:#D9CFF5;margin-top:{unit * .085}px}}</style>
+<svg class=sky width={w} height={h}>{rings}{dots}</svg>
+<div class=row>{svg(mark(back=back), "31 90 338 273", f'height="{unit}" width="{unit * 338 / 273:.0f}"')}<div><b>VAADA</b><b>EXPLAINS</b><p>A promise to show you what's inside</p></div></div>""", path, w, h)
 
 
 if __name__ == "__main__":
-    mark, bearing, out = cutout(sys.argv[1]), cutout(sys.argv[2]), Path(sys.argv[3])
-    planet = Image.open(ROOT / "docs/media/planet.webp").convert("RGBA")
-    planet = planet.crop(planet.getchannel("A").getbbox())
-    out.mkdir(parents=True, exist_ok=True)
-    mark.save(out / "mark.png")
-    profile(mark).save(out / "1_profile_picture.png")
-    # YouTube shows only the middle strip: 1546x423 on phones, 1855x423 on tablets, 2560x423 on computers. The words fit the
-    # smallest one, and the pictures sit outside the tablet strip, so nothing is ever cut in half. Facebook: phones cut the sides.
-    banner(mark, planet, bearing, 2560, 1440, 400, 1105, 325).save(out / "2_youtube_banner.png")
-    banner(mark, planet, bearing, 1640, 624, 270, 686, 250).save(out / "3_facebook_cover.png")
+    OUT.mkdir(exist_ok=True)
+    square = f'<rect width="400" height="400" fill="{INDIGO}"/>'
+    inner = f'<g transform="translate(28 20) scale(.86)">{mark()}</g>'         # stays clear of the round crop
+    (OUT / "logo.svg").write_text(svg(f'<rect width="400" height="400" rx="88" fill="{INDIGO}"/>{inner}'), encoding="utf-8")
+    (OUT / "mark.svg").write_text(svg(mark(), "31 90 338 273"), encoding="utf-8")
+    shot(svg(square + inner, size='width="1080" height="1080" style="display:block"'), OUT / "1_profile_picture.png", 1080, 1080)
+    # YouTube shows only the middle strip: 1546x423 on phones, 1855x423 on tablets, 2560x423 on computers. The words fit the smallest.
+    banner(OUT / "2_youtube_banner.png", 2560, 1440, 330)
+    banner(OUT / "3_facebook_cover.png", 1640, 624, 235)
