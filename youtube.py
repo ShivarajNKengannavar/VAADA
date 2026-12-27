@@ -186,11 +186,11 @@ def rank(videos, subscribers, now):
         views, subs = int(v["statistics"].get("viewCount", 0)), subscribers.get(v["snippet"]["channelId"], 0)
         rows.append({"score": round(views / days / max(subs, 1000) ** .5, 1), "views": views,
                      "views_per_day": round(views / days), "subscribers": subs,
-                     "title": v["snippet"]["title"], "url": f"https://youtube.com/shorts/{v['id']}"})
+                     "id": v["id"], "channel": v["snippet"]["channelId"], "title": v["snippet"]["title"], "url": f"https://youtube.com/shorts/{v['id']}"})
     return sorted(rows, key=lambda r: -r["score"])
 
 
-def trends():
+def find_trends():
     yt, now = service(), dt.datetime.now(dt.timezone.utc)
     after = (now - dt.timedelta(days=21)).strftime("%Y-%m-%dT%H:%M:%SZ")
     ids = set()
@@ -211,7 +211,11 @@ def trends():
     out = ROOT / "state/trends.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(rows, indent=1, ensure_ascii=False), encoding="utf-8")
-    for r in rows[:25]:
+    return rows
+
+
+def trends():
+    for r in find_trends()[:25]:
         print(f"{r['score']:9} {r['views']:>12,} views {r['subscribers']:>11,} subs  "
               + r["title"].encode("ascii", "ignore").decode())
 

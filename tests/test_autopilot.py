@@ -122,6 +122,20 @@ class Tests(unittest.TestCase):
         self.assertFalse(alive(pid))
         self.assertEqual((ap.next_video()[0], ap.failures()), ("a", {}))
 
+    def test_a_video_on_hold_waits(self):
+        self.add("held", 50, hold=True)
+        self.assertIsNone(ap.next_video())
+        self.add("next")
+        self.assertEqual(ap.next_video()[0], "next")
+
+    def test_reports_reach_the_phone(self):
+        (self.root / "secrets/token.json").write_text("{}")
+        out = "x\nNOTIFY " + json.dumps("hello \u2705") + "\n"
+        with mock.patch.object(ap.subprocess, "run", return_value=mock.Mock(stdout=out, stderr="", returncode=0)), \
+                mock.patch.object(ap.telegram_bot, "notify") as notify:
+            ap.insights()
+        notify.assert_called_once_with("hello \u2705")
+
     def test_no_upload_without_youtube(self):
         with mock.patch.object(ap.subprocess, "run") as run:
             ap.upload()
@@ -145,7 +159,7 @@ class Tests(unittest.TestCase):
             self.assertTrue(twice.wait(10))
             raise SystemExit                       # ends the main loop
 
-        with mock.patch.multiple(ap, UPLOAD_EVERY=.05, upload=upload, render=render, open_page=lambda: None,
+        with mock.patch.multiple(ap, UPLOAD_EVERY=.05, upload=upload, insights=lambda: None, render=render, open_page=lambda: None,
                                  charging=lambda: True, someone_else_renders=lambda: False), \
                 mock.patch.object(ap.telegram_bot, "run", lambda log: None):
             self.assertRaises(SystemExit, ap.main)

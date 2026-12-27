@@ -20,6 +20,7 @@ Turns a short script into a narrated, subtitled 3D Short, then queues it for app
 | `telegram_bot.py` | Sends finished videos to the owner's phone with Approve and Reject buttons |
 | `dashboard.py` | Private page to watch, approve or reject videos |
 | `youtube.py` | Schedules approved videos on YouTube and ranks trending Shorts |
+| `insights.py` | Finds Shorts that beat their own channel's usual views, and reports how each video did after three days |
 | `queue/` | Title, description, hashtags and approval for each video |
 
 Keys belong in `secrets/`, which is never committed. Blender, voices, renders and finished videos are not in this repository either.

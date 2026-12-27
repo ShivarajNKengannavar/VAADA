@@ -15,7 +15,7 @@ import numpy as np
 build, fonts, output = (Path(x).resolve() for x in sys.argv[1:4])
 timing = json.loads((build / "timing.json").read_text())
 fps, shots = timing["fps"], timing["shots"]
-W, H = 720, 1280
+W, H = 1080, 1920
 
 graded = (build / "frames").is_dir()   # transparent frames from a single-scene story
 frames, cuts, fall = [], {}, 0          # cuts: first frame of a shot -> flash colour (BGR)
@@ -56,7 +56,7 @@ mix = ("[1:a]aresample=48000,highpass=f=75,equalizer=f=280:t=q:w=1.1:g=-2,"
 ff = subprocess.Popen(
     ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
      "-r", str(fps), "-i", "-", "-i", "voice.wav", "-i", "bed.wav", "-filter_complex", mix,
-     "-map", "[vid]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "17",
+     "-map", "[vid]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
      "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", str(len(frames) / fps), str(tmp)],
     stdin=subprocess.PIPE, cwd=build)
 yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j].astype(np.float32)
@@ -76,8 +76,19 @@ def grade(rgba):
     small = cv2.resize(img, (W // 4, H // 4), interpolation=cv2.INTER_AREA)
     vivid = small.max(2, keepdims=True) - small.min(2, keepdims=True)       # coloured light, not white paint
     bright = small * np.clip((vivid - 70) / 90, 0, 1)
-    bloom = .55 * cv2.GaussianBlur(bright, (0, 0), 5) + .50 * cv2.GaussianBlur(bright, (0, 0), 18)
+    bloom = .55 * cv2.GaussianBlur(bright, (0, 0), 5 * W / 720) + .50 * cv2.GaussianBlur(bright, (0, 0), 18 * W / 720)
     return np.clip((img + cv2.resize(bloom, (W, H))) * vignette, 0, 255).astype(np.uint8)
+
+
+# Small camera punches: one settles the opening, the others land on the cues the story lists.
+hits = [(0, .10)] + [(round(timing["cues"][c] * fps), .045) for c in timing["punch"]] if timing.get("punch") else []
+
+
+def punched(img, i):
+    zoom = 1 + sum(size * np.exp(-(i - at) / 5) for at, size in hits if i >= at)
+    if zoom < 1.002:
+        return img
+    return cv2.warpAffine(img, cv2.getRotationMatrix2D((W / 2, H / 2), 0, zoom), (W, H), flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_REPLICATE)
 
 
 previous = None
@@ -94,6 +105,7 @@ for i, path in enumerate(frames):
             k = 1 - (i - held_at + 1) / 8
             img = cv2.addWeighted(held, k, img, 1 - k, 0)
         previous = img
+        img = punched(img, i)
     for cut, colour in cuts.items() if not graded else ():     # brief flash through the cloud
         near = 1 - (cut - i) / 9 if i < cut else 1 - (i - cut) / 12
         if near > 0:

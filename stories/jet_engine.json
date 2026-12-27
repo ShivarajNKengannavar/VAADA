@@ -3,6 +3,7 @@
   "scene": "jet_engine.py",
   "sound": "engine",
   "voice": "af_heart",
+  "width": 540,
   "speed": 0.97,
   "lines": [
     {"text": "{shot:intro}What's really {cue:open}inside| a jet engine?", "pause": 0.35},

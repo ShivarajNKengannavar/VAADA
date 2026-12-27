@@ -120,7 +120,8 @@ if "storm" in at:
     flashes += [at["storm"] + .55, at["storm"] + 1.75]
 if "lost" in cues:
     flashes.append(cues["lost"] + .25)
-json.dump({"fps": FPS, "total": edges[-1] / FPS, "shots": shots, "cues": cues, "flashes": flashes},
+json.dump({"fps": FPS, "total": edges[-1] / FPS, "shots": shots, "cues": cues, "flashes": flashes,
+           "punch": [c for c in story.get("punch", []) if c in cues]},
           open(out / "timing.json", "w"), indent=1)
 
 

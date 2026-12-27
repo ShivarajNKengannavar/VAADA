@@ -45,10 +45,11 @@ def scene(script, *args):
 timing = build / "timing.json"
 if not (timing.exists() and (build / "bed.wav").exists()):     # bed.wav is written last
     step("narrate", python("narrate.py", story, ROOT / "voices", build))
-custom = json.loads(story.read_text(encoding="utf-8")).get("scene")     # a story with its own Blender scene
+told = json.loads(story.read_text(encoding="utf-8"))
+custom, width = told.get("scene"), told.get("width", 1080)     # a story with its own Blender scene, and how wide it is drawn
 shots = {s["shot"]: s["frames"] for s in json.loads(timing.read_text())["shots"]}
 if custom:
-    step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", 540))
+    step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", width))
     item = ROOT / "queue" / story.name
     if item.exists() and "cover" in json.loads(item.read_text(encoding="utf-8")):      # a video without a cover is still fine
         with open(build / "cover.log", "w", encoding="utf-8") as log:

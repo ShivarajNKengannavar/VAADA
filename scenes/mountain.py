@@ -43,8 +43,64 @@ def stretched(n, half, power):
     return np.sign(u) * np.abs(u) ** power * half
 
 
+# ---------- air: far things fade towards the colour of the sky; windows light up at dusk ----------
+hazes = []
+
+
+def haze(m):
+    t = m.node_tree
+    out = next(n for n in t.nodes if n.type == "OUTPUT_MATERIAL")
+    old = out.inputs[0].links[0].from_socket
+    view, over, exp, inv = t.nodes.new("ShaderNodeCameraData"), *(t.nodes.new("ShaderNodeMath") for _ in range(3))
+    air, both = t.nodes.new("ShaderNodeEmission"), t.nodes.new("ShaderNodeMixShader")
+    over.operation, exp.operation, inv.operation = "MULTIPLY", "EXPONENT", "MULTIPLY_ADD"
+    inv.inputs[1].default_value, inv.inputs[2].default_value = -.9, .9
+    t.links.new(view.outputs["View Distance"], over.inputs[0])
+    t.links.new(over.outputs[0], exp.inputs[0])
+    t.links.new(exp.outputs[0], inv.inputs[0])
+    t.links.new(inv.outputs[0], both.inputs[0])
+    t.links.new(old, both.inputs[1])
+    t.links.new(air.outputs[0], both.inputs[2])
+    t.links.new(both.outputs[0], out.inputs[0])
+    hazes.append((over.inputs[1], air.inputs[0]))
+    return m
+
+
+def windows(m, size, lit, strength):
+    """Lit windows on upright walls: a grid of cells, a random share of them switched on."""
+    t = m.node_tree
+    b_ = t.nodes["Principled BSDF"]
+
+    def math_(op, x, y=None, z=None):
+        n_ = t.nodes.new("ShaderNodeMath")
+        n_.operation = op
+        for s_, val in zip(n_.inputs, (x, y, z)):
+            if val is not None and not isinstance(val, (int, float)):
+                t.links.new(val, s_)
+            elif val is not None:
+                s_.default_value = val
+        return n_.outputs[0]
+    co_, geo = t.nodes.new("ShaderNodeSeparateXYZ"), t.nodes.new("ShaderNodeSeparateXYZ")
+    t.links.new(t.nodes.new("ShaderNodeTexCoord").outputs["Object"], co_.inputs[0])
+    t.links.new(t.nodes.new("ShaderNodeNewGeometry").outputs["Normal"], geo.inputs[0])
+    across = math_("DIVIDE", math_("ADD", co_.outputs[0], math_("MULTIPLY", co_.outputs[1], 1.37)), size)
+    up = math_("DIVIDE", co_.outputs[2], size * 1.15)
+    cell = t.nodes.new("ShaderNodeCombineXYZ")
+    t.links.new(math_("FLOOR", across), cell.inputs[0])
+    t.links.new(math_("FLOOR", up), cell.inputs[1])
+    dice = t.nodes.new("ShaderNodeTexWhiteNoise")
+    t.links.new(cell.outputs[0], dice.inputs["Vector"])
+    pane = math_("MULTIPLY", math_("GREATER_THAN", math_("FRACT", across), .32), math_("GREATER_THAN", math_("FRACT", up), .42))
+    on = math_("MULTIPLY", pane, math_("GREATER_THAN", dice.outputs["Value"], 1 - lit))
+    wall = math_("LESS_THAN", math_("ABSOLUTE", geo.outputs[2]), .5)
+    t.links.new(math_("MULTIPLY", math_("MULTIPLY", on, wall), strength), b_.inputs["Emission Strength"])
+    b_.inputs["Emission Color"].default_value = (1, .66, .30, 1)
+    return m
+
+
 # ---------- Everest: a three-sided pyramid with neighbours, sharpened by ridged noise ----------
 rock = material("rock", (.3, .3, .3), .85, tint=True, bump=.35, scale=6)
+haze(rock)
 EX, EY = 4.6, 3.0
 
 
@@ -70,7 +126,7 @@ Z = everest(X, Y)
 Z *= EVEREST / Z.max()
 slope = np.hypot(*np.gradient(Z, g + EX, g + EY))
 grain = fbm(X * 1.7, Y * 1.7, 5, 33)
-c = mix((.13, .20, .075), (.24, .20, .14), step(Z + .5 * grain, .4, 2.6))
+c = mix((.050, .075, .055), (.15, .13, .11), step(Z + .5 * grain, .4, 2.6))
 c = mix(c, (.17, .155, .15), step(Z + .6 * grain, 2.2, 4.2))
 snow = step(Z + .9 * grain, 4.1, 5.6) * (1 - .88 * step(slope + .5 * grain, 1.25, 2.1))
 c = mix(c, (.90, .94, 1.0), snow)
@@ -81,11 +137,12 @@ earth_dust = np.maximum(earth_low, 1 - step(Z + .5 * grain, .3, 2.4))
 earth = ground("everest", X, Y, Z - .35 * edge - .12 * near_city, c, rock)
 
 plain_m = material("plain", (.3, .25, .2), .95, tint=True, bump=.12, scale=.8)
+haze(plain_m)
 g = stretched(260, 420, 2.6)
 X, Y = np.meshgrid(g, g, indexing="ij")
 near = np.exp(-(X ** 2 + Y ** 2) / 60 ** 2)
 bumps = fbm(X * .05, Y * .05, 5, 60)
-earth_col = mix((.20, .26, .11), (.34, .29, .17), step(bumps, -.4, .5))
+earth_col = mix((.055, .075, .055), (.11, .105, .075), step(bumps, -.4, .5))
 mars_col = mix((.50, .21, .09), (.66, .32, .15), step(bumps, -.4, .5))
 plain = ground("plain", X, Y, -.03 + .12 * (bumps - 1) * (1 - near), earth_col, plain_m)
 
@@ -151,7 +208,7 @@ az_faces = np.array([(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]
 
 
 # ---------- Burj Khalifa: three stepped wings around a core, with a spire ----------
-glass = material("glass", (.42, .52, .62), .16, .85)
+glass = windows(material("glass", (.30, .40, .52), .18, .8), .0062, .62, 1.5)
 steel = material("steel", (.75, .78, .82), .25, 1.0)
 BX, BY = -1.7, -5.2
 
@@ -183,15 +240,53 @@ for k in range(22):                                  # floor bands
     tower.append(prism(circle * .0172, z, z + .0022, steel))
 rng = np.random.default_rng(12)
 city = []
-block = material("block", (.62, .60, .57), .6, tint=True)
-for k in range(260):
-    q_, s_ = rng.uniform(0, 2 * np.pi), .16 + 1.5 * rng.uniform() ** .8
-    h, b = .02 + .13 * rng.uniform() ** 3, .012 + .018 * rng.uniform()
-    x, y = BX + s_ * math.cos(q_), BY + s_ * math.sin(q_)
-    o = len(city) * 8
-    city.append(([(x + i * b, y + j * b, z) for z in (0, h) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
-                 [(o + i, o + (i + 1) % 4, o + 4 + (i + 1) % 4, o + 4 + i) for i in range(4)] + [(o + 4, o + 5, o + 6, o + 7)],
-                 np.array((.55, .54, .52)) * rng.uniform(.6, 1.25)))
+block = haze(windows(material("block", (.62, .60, .57), .55, tint=True), .0085, .42, 2.2))
+CELL = .1                                            # one building to every plot of the street grid
+eye = np.array((BX - .75, BY - 1.5))                 # where the opening shot starts: keep the view clear
+for i_ in range(-18, 19):
+    for j_ in range(-18, 19):
+        x, y = BX + i_ * CELL + CELL / 2, BY + j_ * CELL + CELL / 2
+        s_, close = math.hypot(x - BX, y - BY), math.hypot(x - eye[0], y - eye[1])
+        if s_ < .16 or s_ > 1.8 or rng.uniform() < .10 or close < .16:
+            continue
+        h = (.018 + .16 * rng.uniform() ** 2.6) * (1.25 - .5 * s_) * (1 if close > .42 else .15)
+        bx, by = rng.uniform(.020, .036, 2)
+        o = len(city) * 8
+        city.append(([(x + i * bx, y + j * by, z) for z in (0, h) for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))],
+                     [(o + i, o + (i + 1) % 4, o + 4 + (i + 1) % 4, o + 4 + i) for i in range(4)] + [(o + 4, o + 5, o + 6, o + 7)],
+                     np.array(((.34, .35, .38), (.42, .37, .31), (.24, .28, .34))[rng.integers(3)]) * rng.uniform(.7, 1.3)))
+
+# Streets: dark ground under the city, with lamps along the grid, fading out into the land around it.
+street = material("street", (.045, .043, .045), .8)
+t_ = street.node_tree
+co_, sep_ = t_.nodes.new("ShaderNodeTexCoord"), t_.nodes.new("ShaderNodeSeparateXYZ")
+t_.links.new(co_.outputs["Object"], sep_.inputs[0])
+
+
+def node(op, x, y):
+    n_ = t_.nodes.new("ShaderNodeMath")
+    n_.operation = op
+    for s_, val in zip(n_.inputs, (x, y)):
+        if isinstance(val, (int, float)):
+            s_.default_value = val
+        else:
+            t_.links.new(val, s_)
+    return n_.outputs[0]
+
+
+lines = [node("LESS_THAN", node("PINGPONG", sep_.outputs[k_], CELL / 2), .0035) for k_ in (0, 1)]
+b_ = t_.nodes["Principled BSDF"]
+b_.inputs["Emission Color"].default_value = (1, .50, .16, 1)
+t_.links.new(node("MULTIPLY", node("MAXIMUM", *lines), 1.3), b_.inputs["Emission Strength"])
+length = t_.nodes.new("ShaderNodeVectorMath")
+length.operation = "LENGTH"
+t_.links.new(co_.outputs["Object"], length.inputs[0])
+fade_ = node("MINIMUM", node("MAXIMUM", node("DIVIDE", node("SUBTRACT", 2.0, length.outputs["Value"]), .45), 0), 1)
+t_.links.new(fade_, b_.inputs["Alpha"])
+haze(street)
+ring = np.linspace(0, 2 * np.pi, 97)[:-1]
+streets = mesh("streets", np.column_stack([2.05 * np.cos(ring), 2.05 * np.sin(ring), 0 * ring]), [tuple(range(96))], street, smooth=False)
+streets.location = (BX, BY, 0)
 city_ob = mesh("city", [p_ for q_ in city for p_ in q_[0]], [f_ for q_ in city for f_ in q_[1]], block, smooth=False,
                tint=np.repeat([q_[2] for q_ in city], 8, 0))
 
@@ -282,9 +377,16 @@ def label(key, text, at, size, colour=(1, 1, 1)):
     for part, col, push in (("back", (.01, .012, .02), 0.0), ("front", colour, .02)):
         cu = bpy.data.curves.new(key, "FONT")
         cu.body, cu.font, cu.align_x, cu.align_y, cu.space_line = text, FONT, "CENTER", "BOTTOM", .95
-        cu.offset = .035 if part == "back" else 0
         cu.materials.append(glowing(key + part, col, 1))
         ob = link(bpy.data.objects.new(key, cu))
+        if part == "back":                           # the outline is the text itself, shifted around in a circle
+            bpy.context.view_layer.update()
+            me = bpy.data.meshes.new_from_object(ob.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+            co_ = np.array([x_.co for x_ in me.vertices])
+            faces, q_ = [list(f_.vertices) for f_ in me.polygons], np.linspace(0, 2 * np.pi, 17)[:-1]
+            bpy.data.objects.remove(ob)
+            ob = mesh(key, np.concatenate([co_ + .04 * np.array((math.cos(w_), math.sin(w_), 0)) for w_ in q_]),
+                      [[i_ + len(co_) * k_ for i_ in f_] for k_ in range(16) for f_ in faces], glowing(key + part, col, 1), smooth=False)
         ob.visible_shadow = False
         labels[key, part] = (ob, Vector(at), size, push)
 
@@ -329,7 +431,7 @@ wt.links.new(sep.outputs[2], ramp.inputs[0])
 wt.links.new(ramp.outputs[0], wt.nodes["Background"].inputs[0])
 low, high = ramp.color_ramp.elements
 low.position, high.position = 0.0, .55
-SKY = {"earth": ((.62, .76, .92), (.07, .21, .52)), "mars": ((.80, .53, .34), (.27, .125, .075))}
+SKY = {"earth": ((1.0, .58, .34), (.075, .17, .42)), "mars": ((.80, .53, .34), (.27, .125, .075))}
 
 # ---------- camera ----------
 CAM = {
@@ -342,7 +444,8 @@ CAM = {
     "finale": ((10, -200, 30), (18, 20, 7.5), (BX - 1.1, BY - 3.4, .75), (BX, BY, .75), 42),
 }
 cam.data.clip_start, cam.data.clip_end, cam.data.shift_y = .02, 20000, -.05
-compare_only = [earth, big, plain, city_ob, *tower]
+compare_only = [earth, big, plain, city_ob, streets, *tower]
+DUSK, DAY = Vector((-6, -2.6, 2.5)).normalized(), Vector((-6, -5, 6.5)).normalized()
 
 
 def pose(t):
@@ -383,7 +486,14 @@ def pose(t):
     for e_, i in ((low, 0), (high, 1)):
         e_.color = (*(np.array(SKY["earth"][i]) * (1 - red) + np.array(SKY["mars"][i]) * red), 1)
     wt.nodes["Background"].inputs[1].default_value = .55 - .08 * red
-    sun.data.color = (1, .95 - .08 * red, .87 - .20 * red)
+    sun.data.color = (1, .74 + .13 * red, .50 + .17 * red)                     # golden hour on Earth, day on Mars
+    sun.rotation_euler = (-DUSK.lerp(DAY, red)).to_track_quat("-Z", "Y").to_euler()
+    reach = 6 * (look_at / 1.7) ** 1.25                                         # thicker air close up, thin over long views
+    night = (1 - red) * (1 - ease(look_at, 3, 18))                              # blue air in the city, sunset air further out
+    for per_km, air in hazes:
+        per_km.default_value = -1 / reach
+        air.default_value = (*(b_ * night + c_ * .6 * (1 - night) for b_, c_ in zip((.085, .15, .36), low.color[:3])), 1)
+    sun.data.energy = 3.0 + 2.0 * red
 
     for i, ob in enumerate(ghosts):                  # the Everests drop into place one by one
         start = C["stack"] - .45 + .50 * i

@@ -3,6 +3,7 @@
   "scene": "cut.py",
   "sound": "body",
   "voice": "af_heart",
+  "width": 540,
   "speed": 0.97,
   "lines": [
     {"text": "{shot:intro}You just {cue:cut}cut your skin.| Now watch| what your body does.", "pause": 0.35},

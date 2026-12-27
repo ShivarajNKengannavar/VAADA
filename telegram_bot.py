@@ -107,7 +107,7 @@ def send_new_videos(state):
             call("sendMessage", chat_id=state["owner"], text=text + "\n\nToo big to send here. Watch it on the laptop first.",
                  reply_markup=buttons(key, version))
         else:
-            call("sendVideo", video=file, wait=900, chat_id=str(state["owner"]), caption=text, width="720", height="1280",
+            call("sendVideo", video=file, wait=900, chat_id=str(state["owner"]), caption=text, width="1080", height="1920",
                  supports_streaming="true", reply_markup=buttons(key, version))
         state["sent"][key] = version
         save(state)

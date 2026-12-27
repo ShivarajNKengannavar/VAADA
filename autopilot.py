@@ -92,7 +92,7 @@ def next_video():
     for path in sorted((ROOT / "queue").glob("*.json"), key=lambda p: p.stat().st_mtime):
         item = json.loads(path.read_text(encoding="utf-8"))
         if (not (ROOT / item["video"]).exists() and (ROOT / "stories" / path.name).exists()
-                and item.get("approved") != "rejected" and seen.get(path.stem, 0) < MAX_FAILURES):
+                and item.get("approved") != "rejected" and not item.get("hold") and seen.get(path.stem, 0) < MAX_FAILURES):
             return path.stem, item
     return None
 
@@ -171,11 +171,29 @@ def upload():
         log("Upload did not work: " + (out.stderr.strip().splitlines() or ["unknown reason"])[-1][:300])
 
 
+def insights():
+    """Reports on our videos and the weekly winners; insights.py decides what is due."""
+    if not (ROOT / "secrets/token.json").exists():
+        return
+    out = subprocess.run([str(PYTHON), str(ROOT / "insights.py"), "tick"], capture_output=True, text=True,
+                         encoding="utf-8", errors="replace", creationflags=HIDDEN, timeout=900)
+    for line in out.stdout.splitlines():
+        if line.startswith("NOTIFY "):
+            telegram_bot.notify(json.loads(line[7:]))
+            log("Sent a report to the phone")
+    if out.returncode:
+        raise RuntimeError("insights: " + (out.stderr.strip().splitlines() or ["unknown reason"])[-1][:300])
+
+
 def upload_loop():
-    """Uploads run beside the renders, which take hours."""
+    """Uploads run beside the renders, which take hours. Reports are checked every hour."""
+    checked = None
     while True:
         try:
             upload()
+            if checked is None or time.monotonic() - checked >= 3600:
+                checked = time.monotonic()
+                insights()
         except Exception as e:
             log(f"Upload problem: {type(e).__name__}: {e}")
         time.sleep(UPLOAD_EVERY)

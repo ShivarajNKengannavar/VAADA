@@ -3,15 +3,16 @@
   "scene": "mountain.py",
   "sound": "wind",
   "voice": "af_heart",
+  "punch": ["everest", "olympus", "stack", "arizona"],
   "speed": 0.97,
   "lines": [
-    {"text": "{shot:tower}This is the {cue:tower}tallest building| on Earth.", "pause": 0.35},
-    {"text": "{shot:everest}Next to {cue:everest}Mount Everest,| it almost {cue:vanish}disappears.", "pause": 0.4},
-    {"text": "{shot:mars}But Everest is small| next to {cue:olympus}Olympus Mons,| a volcano on Mars.", "pause": 0.4},
+    {"text": "{shot:tower}Watch the {cue:tower}tallest building| on Earth disappear.", "pause": 0.35},
+    {"text": "{shot:everest}Next to {cue:everest}Mount Everest,| it's just a {cue:vanish}speck.", "pause": 0.4},
+    {"text": "{shot:mars}And Everest looks tiny| next to {cue:olympus}Olympus Mons,| a volcano on Mars.", "pause": 0.4},
     {"text": "{shot:stack}It's about| twenty two kilometers tall.| That's {cue:stack}two and a half Everests.", "pause": 0.4},
     {"text": "{shot:wide}And it's so wide,| it's about the size| of {cue:arizona}Arizona.", "pause": 0.4},
     {"text": "{shot:slope}Its slopes| are so {cue:gentle}gentle,| you could stand on it| and not see| you're on a mountain.", "pause": 0.4},
-    {"text": "{shot:finale}So how does| our {cue:tiny}tallest building| look now?"}
+    {"text": "{shot:finale}So where is| our {cue:tiny}tallest building| now?"}
   ],
   "sources": [
     "https://en.wikipedia.org/wiki/Olympus_Mons",
