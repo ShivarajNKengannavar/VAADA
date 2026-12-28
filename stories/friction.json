@@ -1,0 +1,43 @@
+{
+  "title": "In this city, nothing has friction",
+  "scene": "friction.py",
+  "sound": "city",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "punch": [
+    "slip",
+    "doesnt",
+    "bottom",
+    "fall"
+  ],
+  "lines": [
+    {
+      "text": "{shot:intro}In this city,| nothing {cue:friction}has friction.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:walk}To walk,| your feet {cue:push}push the ground.| Here,| they {cue:slip}just slip.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:car}This car| {cue:brake}hits the brakes.| The {cue:lock}wheels stop.| The car {cue:doesnt}doesn't.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:hill}Anything on a hill| {cue:slide}slides down,| and ends up| on the {cue:bottom}lowest street.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:house}Even houses| aren't safe.| Nails {cue:grip}hold on by friction.| So one {cue:bird}tiny bump,| and {cue:fall}goodbye, house.",
+      "pause": 1.0
+    },
+    {
+      "text": "{shot:end}And the worst part?| Once you {cue:start}start sliding,| you {cue:never}never stop."
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Friction",
+    "https://en.wikipedia.org/wiki/Nail_(fastener)",
+    "https://en.wikipedia.org/wiki/Newton%27s_laws_of_motion"
+  ]
+}

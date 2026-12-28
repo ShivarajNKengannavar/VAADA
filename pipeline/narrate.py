@@ -280,6 +280,41 @@ if story.get("sound") == "metal":        # steel ringing: a knock, a ball at a t
         hit(cues[cue], size * boom)
     whirr = np.clip((time - cues["spin"] + .3) / 1.5, 0, 1)
     bed += whirr * (.14 * band(500, 1500) + .06 * np.sin(2 * np.pi * np.cumsum(120 + 150 * whirr) / sr))
+if story.get("sound") == "city":         # cartoon physics: slips, a long slide, bumps, a house coming down, a light rhythm
+    def tone(f0, f1, length, size, fall=3.0):
+        n = d[: int(length * sr)]
+        return size * np.sin(2 * np.pi * np.cumsum(f0 + (f1 - f0) * n / length) / sr) * np.exp(-fall * n) * np.minimum(1, n * 80) * np.minimum(1, (length - n) * 40)
+    def knock(f, size):
+        return size * (np.sin(2 * np.pi * f * d) * np.exp(-26 * d) + .5 * band(300, 1400)[: len(d)] * np.exp(-40 * d))
+    bed *= .5
+    step = .46
+    for k in range(int(total / step)):   # soft plucked notes keep it moving
+        f = 220 * 2 ** ((0, 7, 12, 7, 3, 7, 10, 7)[k % 8] / 12)
+        hit(k * step, .13 * (np.sin(2 * np.pi * f * d) + .4 * np.sin(4 * np.pi * f * d)) * np.exp(-7 * d))
+        if k % 2 == 0:
+            hit(k * step, .16 * np.sin(2 * np.pi * 70 * d) * np.exp(-16 * d))
+    hit(cues["friction"], .6 * boom)
+    for k in range(9):                   # feet that find no grip
+        hit(cues["push"] + .15 * k, tone(700, 1100, .10, .12))
+    hit(cues["slip"] - .12, tone(900, 260, .40, .40, 1.5))
+    hit(cues["slip"] + .22, knock(110, .9))
+    hit(cues["brake"], tone(320, 300, .5, .14, 1))
+    hit(cues["lock"], knock(210, .5))
+    glide = fade(cues["lock"], at["hill"], .3)
+    bed += glide * .16 * band(700, 2200)
+    slide = np.clip((time - cues["slide"] + .6) / 1.8, 0, 1) * np.clip((at["house"] - time) / .3, 0, 1)
+    bed += slide * .26 * band(250, 1100)
+    hit(cues["slide"], tone(1000, 300, 1.5, .22, .8))
+    for k, (gap, f, size) in enumerate(((-.35, 150, .6), (-.05, 95, .9), (.22, 180, .6), (.40, 80, 1.0), (.62, 130, .7), (.85, 100, .8))):
+        hit(cues["bottom"] + gap, knock(f, size))
+    for k in range(5):                   # nails creaking out
+        hit(cues["grip"] + .16 * k, tone(1500 + 120 * k, 1800 + 120 * k, .09, .12))
+    hit(cues["bird"] + .12, tone(1900, 2600, .12, .25))
+    hit(cues["bird"] + .27, tone(2100, 2900, .12, .22))
+    hit(cues["fall"], .9 * boom)
+    for k in range(16):
+        hit(cues["fall"] + .20 + .055 * k + .03 * rng.random(), knock(140 + 160 * rng.random(), .55 - .02 * k))
+    hit(cues["start"], tone(500, 760, .9, .12, .8))
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 
