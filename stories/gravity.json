@@ -1,0 +1,43 @@
+{
+  "title": "In this city, gravity doubles every hour",
+  "scene": "gravity.py",
+  "sound": "heavy",
+  "voice": "af_heart",
+  "speed": 1.0,
+  "punch": [
+    "doubles",
+    "four",
+    "crush",
+    "million"
+  ],
+  "lines": [
+    {
+      "text": "{shot:intro}In this city,| gravity {cue:doubles}doubles| every hour.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:two}After one hour,| it's like {cue:carry}carrying| another you.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:four}After two,| you weigh {cue:four}four times as much,| and you can {cue:barely}barely stand.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:eight}Three hours.| Stand up now,| and your heart {cue:heart}can't push blood| up to your {cue:brain}brain.",
+      "pause": 0.8
+    },
+    {
+      "text": "{shot:sixteen}Four hours.| {cue:cars}Cars hit the ground,| and buildings {cue:crush}fall| under their own weight.",
+      "pause": 0.7
+    },
+    {
+      "text": "{shot:end}And after {cue:day}one day?| {cue:million}Sixteen million times.| One hour later,| it {cue:again}doubles again."
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/G-force",
+    "https://en.wikipedia.org/wiki/G-LOC",
+    "https://en.wikipedia.org/wiki/Power_of_two"
+  ]
+}

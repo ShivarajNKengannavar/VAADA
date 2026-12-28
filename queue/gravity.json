@@ -1,0 +1,32 @@
+{
+  "video": "output/gravity.mp4",
+  "captions": "output/gravity.srt",
+  "title": "In this city, gravity doubles every hour 😱 #shorts",
+  "description": "In this city, gravity doubles every hour. After one hour it's like carrying another you. After three, your heart can't push blood up to your brain if you stand. After four, buildings fall under their own weight. And after one day, 24 doublings make it 16,777,216 times stronger.\n\nThis is a cartoon of a real idea: doubling grows incredibly fast. What people and buildings can take varies, and the movements are simplified for fun.\n\nSources:\nhttps://en.wikipedia.org/wiki/G-force\nhttps://en.wikipedia.org/wiki/G-LOC\nhttps://en.wikipedia.org/wiki/Power_of_two\n\nOur own characters and city, animated in 3D, with an AI voice.\n\n#3danimation #science #youtubeshorts #gravity #physics #whatif #animation #facts",
+  "tags": [
+    "what if",
+    "gravity",
+    "physics",
+    "in this city",
+    "g force",
+    "science",
+    "3d animation"
+  ],
+  "category": "28",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0020.png",
+    "words": [
+      "GRAVITY",
+      "*DOUBLES"
+    ],
+    "text_y": 0.74
+  },
+  "themes": [
+    "whatif"
+  ],
+  "topic_tags": [
+    "gravity",
+    "physics"
+  ]
+}

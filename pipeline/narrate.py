@@ -315,6 +315,30 @@ if story.get("sound") == "city":         # cartoon physics: slips, a long slide,
     for k in range(16):
         hit(cues["fall"] + .20 + .055 * k + .03 * rng.random(), knock(140 + 160 * rng.random(), .55 - .02 * k))
     hit(cues["start"], tone(500, 760, .9, .12, .8))
+if story.get("sound") == "heavy":        # every hour a heavier weight lands: deeper thuds, a slow heart, a falling city
+    def thud(size, low):
+        fall = low * (1 + 1.6 * np.exp(-14 * d))
+        return size * (np.sin(2 * np.pi * np.cumsum(fall) / sr) * np.exp(-4.2 * d) + .45 * band(60, 700)[: len(d)] * np.exp(-9 * d))
+    bed *= .45
+    step = .5
+    for k in range(int(total / step)):   # a ticking clock, and a low string that sinks with every hour
+        hit(k * step, .10 * np.sin(2 * np.pi * (1900 if k % 2 else 1500) * d) * np.exp(-70 * d))
+    hours = [0, at["two"], at["four"], at["eight"], at["sixteen"], at["end"], total]
+    for k in range(6):
+        f = 98 * 2 ** (-k * 2 / 12)
+        bed += .09 * fade(hours[k], hours[k + 1], .25) * (np.sin(2 * np.pi * f * time) + .5 * np.sin(4 * np.pi * f * time) + .25 * np.sin(6 * np.pi * f * time))
+    for when, size, low in ((cues["doubles"], 1.0, 62), (cues["carry"], .7, 75), (cues["four"], 1.15, 54), (cues["barely"] + .75, .6, 80), (at["eight"] + .35, 1.2, 48),
+                            (cues["brain"] + .62, .8, 70), (at["sixteen"] + .30, 1.35, 43), (cues["cars"] + .12, .8, 85), (cues["million"], 1.5, 38), (cues["again"], 1.5, 34)):
+        hit(when, thud(size, low))
+    beat = at["eight"] + .8              # the heart gets slower
+    for gap in (.55, .6, .7, .85, 1.0):
+        for lag, size in ((0, .55), (.16, .38)):
+            if beat + lag < cues["brain"] + .5:
+                hit(beat + lag, size * np.sin(2 * np.pi * 58 * d) * np.exp(-17 * d))
+        beat += gap
+    bed += .55 * fade(cues["crush"] + .1, cues["crush"] + 1.6, .35) * band(35, 420)
+    for k in range(18):
+        hit(cues["crush"] + .15 + .075 * k + .03 * rng.random(), (.5 - .015 * k) * np.sin(2 * np.pi * (90 + 160 * rng.random()) * d) * np.exp(-20 * d))
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 
