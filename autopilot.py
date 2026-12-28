@@ -11,11 +11,13 @@ import ctypes
 import datetime as dt
 import json
 import msvcrt
+import re
 import socket
 import subprocess
 import sys
 import threading
 import time
+import urllib.request
 from pathlib import Path
 
 import telegram_bot
@@ -25,7 +27,7 @@ STATE = ROOT / "state"
 PYTHON = ROOT / "venv/Scripts/python.exe"
 HIDDEN = subprocess.CREATE_NO_WINDOW
 GENTLE = HIDDEN | subprocess.BELOW_NORMAL_PRIORITY_CLASS       # the laptop stays usable while it renders
-PAUSE, UPLOAD_EVERY, MAX_FAILURES = 30, 5 * 60, 2
+PAUSE, UPLOAD_EVERY, MAX_FAILURES, SIGNAL_EVERY = 30, 5 * 60, 2, 5 * 60
 STOP_AT, START_AT = 15, 20                                    # battery percent: stop rendering, and enough to start one
 
 
@@ -105,6 +107,32 @@ def watch_power():
         except Exception as e:
             log(f"Power watch problem: {type(e).__name__}: {e}")
         time.sleep(10)
+
+
+def alive_signal():
+    """Tell the online monitor that the laptop is on. It alerts the owner when these signals stop.
+
+    The address is in secrets/monitor_url.txt; without it nothing is sent. The signal carries no details."""
+    path = ROOT / "secrets/monitor_url.txt"
+    url = path.read_text(encoding="utf-8-sig").strip() if path.exists() else ""
+    if not re.fullmatch(r"https://hc-ping\.com/[0-9a-fA-F-]{36}", url):
+        return False
+    request = urllib.request.Request(url, headers={"User-Agent": "laptop"})
+    with urllib.request.urlopen(request, timeout=20) as answer:
+        return answer.status == 200
+
+
+def signal_loop():
+    last = None
+    while True:
+        try:
+            now = "Online monitor: connected" if alive_signal() else None
+        except Exception as e:                     # no internet; never log the address
+            now = f"Online monitor: no connection ({type(e).__name__})"
+        if now != last and now:
+            log(now)
+        last = now
+        time.sleep(SIGNAL_EVERY if now and now.endswith(" connected") else 60)
 
 
 def rest():
@@ -256,6 +284,7 @@ def main():
     threading.Thread(target=telegram_bot.run, args=(log,), daemon=True).start()
     threading.Thread(target=upload_loop, daemon=True).start()
     threading.Thread(target=watch_power, daemon=True).start()
+    threading.Thread(target=signal_loop, daemon=True).start()
     while True:
         try:
             open_page()

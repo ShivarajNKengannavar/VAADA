@@ -89,6 +89,21 @@ class Tests(unittest.TestCase):
         self.assertEqual(left, [])
         awake.assert_called_once_with(False)
 
+    def test_alive_signal_only_goes_to_the_monitor(self):
+        good = "https://hc-ping.com/12345678-1234-1234-1234-123456789abc"
+        path = self.root / "secrets/monitor_url.txt"
+        with mock.patch.object(ap.urllib.request, "urlopen") as send:
+            send.return_value.__enter__.return_value.status = 200
+            self.assertFalse(ap.alive_signal())
+            for wrong in ("", "http" + good[5:], "https://example.com/" + good[-36:], good + "/fail"):
+                path.write_text(wrong)
+                self.assertFalse(ap.alive_signal(), wrong)
+            send.assert_not_called()
+            path.write_text(good + "\n", encoding="utf-8-sig")       # as Notepad may save it
+            self.assertTrue(ap.alive_signal())
+        request = send.call_args.args[0]
+        self.assertEqual((request.full_url, request.data, request.headers), (good, None, {"User-agent": "laptop"}))
+
     def test_untested_story_is_left_alone(self):
         (self.root / "stories/cut.json").write_text("{}")
         self.assertIsNone(ap.next_video())
