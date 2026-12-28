@@ -32,11 +32,14 @@ def save_state(state):
     tmp.replace(STATE)
 
 
-def decide(key, approve):
-    """Record the owner's decision about a queued video."""
+def decide(key, approve, when=None):
+    """Record the owner's decision about a queued video, and the posting time if they chose one."""
     path = ROOT / "queue" / f"{key}.json"
     item = json.loads(path.read_text(encoding="utf-8"))
     item["approved"] = True if approve else "rejected"
+    item.pop("publish_at", None)
+    if approve and when:
+        item["publish_at"] = when.isoformat()
     tmp = path.with_suffix(".tmp")
     tmp.write_text(json.dumps(item, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
@@ -89,8 +92,72 @@ def make_plan(now=None):
             waiting.append((key, "not approved yet"))
         else:
             ready.append((key, item))
-    taken = {v["publish_at"] for v in state.values()}
-    return list(zip(ready, slots(taken, now, len(ready)))), waiting
+    taken, fixed, free = {v["publish_at"] for v in state.values()}, [], []
+    for key, item in ready:
+        when = dt.datetime.fromisoformat(item["publish_at"]) if item.get("publish_at") else None
+        if when and when > now + dt.timedelta(minutes=5) and when.isoformat() not in taken:
+            fixed.append(((key, item), when))
+            taken.add(when.isoformat())
+        else:                           # no wish, or its time went by while the laptop was off
+            free.append((key, item))
+    return sorted(fixed + list(zip(free, slots(taken, now, len(free)))), key=lambda p: p[1]), waiting
+
+
+def busy_times():
+    """Every posting time that is already given to a video."""
+    return {v["publish_at"] for v in load_state().values()} | {when.isoformat() for _, when in make_plan()[0]}
+
+
+MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]
+DAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+
+
+def read_time(text, now=None):
+    """'7:30 pm', 'tomorrow 9 am', 'fri 18:00' or '30 dec 6 pm' as a time. Raises ValueError with a hint for the owner."""
+    now = now or dt.datetime.now().astimezone()
+    hint = ValueError("I could not read that. Try: 7:30 pm, tomorrow 9 am, or 30 dec 6:15 pm")
+    text = text.lower().strip()
+    m = re.search(r"(?<!\d)(\d{1,2})(?:[:.](\d\d))?\s*([ap])\.?m\b\.?|(?<!\d)(\d{1,2}):(\d\d)(?!\d)", text)
+    if not m:
+        raise hint
+    hour, minute = int(m[1] or m[4]), int(m[2] or m[5] or 0)
+    if m[3]:
+        if not 1 <= hour <= 12:
+            raise hint
+        hour = hour % 12 + (12 if m[3] == "p" else 0)
+    elif 1 <= hour <= 12:
+        raise ValueError("Is that am or pm? For example: 7:30 pm")
+    if hour > 23 or minute > 59:
+        raise hint
+    rest = " ".join(w for w in re.sub(r"[,.]", " ", text[:m.start()] + " " + text[m.end():]).split() if w not in ("at", "on"))
+    day, step = now.date(), None
+    if rest in ("tomorrow", "tmrw", "tomorow", "tommorow", "tommorrow"):
+        day += dt.timedelta(days=1)
+    elif re.fullmatch(r"(mon|tues?|wed(nes)?|thu(rs?)?|fri|sat(ur)?|sun)(day)?", rest):
+        day += dt.timedelta(days=(DAYS.index(rest[:3]) - day.weekday()) % 7)
+        step = 7
+    elif d := re.fullmatch(r"(\d{1,2})(?:st|nd|rd|th)? ([a-z]{3,9})|([a-z]{3,9}) (\d{1,2})(?:st|nd|rd|th)?", rest):
+        month = (d[2] or d[3])[:3]
+        if month not in MONTHS:
+            raise hint
+        try:
+            day = dt.date(now.year, MONTHS.index(month) + 1, int(d[1] or d[4]))
+            if day < now.date():
+                day = day.replace(year=now.year + 1)
+        except ValueError:
+            raise hint from None
+    elif rest == "":
+        step = 1
+    elif rest != "today":
+        raise hint
+    when = dt.datetime.combine(day, dt.time(hour, minute)).astimezone()
+    if step and when < now + dt.timedelta(minutes=20):
+        when = dt.datetime.combine(day + dt.timedelta(days=step), dt.time(hour, minute)).astimezone()
+    if when < now + dt.timedelta(minutes=20):
+        raise ValueError("Please pick a time at least 20 minutes from now")
+    if when > now + dt.timedelta(days=60):
+        raise ValueError("Please pick a time in the next 60 days")
+    return when
 
 
 def show(plan, waiting):
@@ -105,8 +172,9 @@ def show(plan, waiting):
 def schedule():
     plan, waiting = make_plan()
     show(plan, waiting)
-    if plan:
-        upload(plan)
+    while plan:                         # one at a time, so a time chosen during an upload still counts
+        upload(plan[:1])
+        plan = make_plan()[0]
     add_covers()
 
 

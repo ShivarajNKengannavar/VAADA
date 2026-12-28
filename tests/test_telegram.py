@@ -2,6 +2,7 @@
 import json
 import sys
 import tempfile
+import time
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -23,7 +24,7 @@ class Tests(unittest.TestCase):
             (self.root / d).mkdir()
         (self.root / "secrets/telegram_code.txt").write_text("482913")
         self.calls, self.updates = [], []
-        for target, name, value in ((bot, "heartbeat", lambda state: None), (bot, "ROOT", self.root), (youtube, "ROOT", self.root), (bot, "call", self.fake),
+        for target, name, value in ((bot, "heartbeat", lambda state: None), (bot, "start", lambda job: job()), (bot, "_sending", {"busy": False, "news": []}), (bot, "ROOT", self.root), (youtube, "ROOT", self.root), (bot, "call", self.fake),
                                     (youtube, "STATE", self.root / "state/uploads.json"), (youtube, "TOKEN", self.root / "secrets/token.json")):
             p = mock.patch.object(target, name, value)
             p.start()
@@ -48,7 +49,7 @@ class Tests(unittest.TestCase):
 
     def go(self):
         self.calls.clear()
-        bot.step(bot.load(), wait=0)
+        bot.step(bot.load(), wait=0, log=lambda text: None)
         return [m for m, _ in self.calls]
 
     def approved(self):
@@ -115,6 +116,62 @@ class Tests(unittest.TestCase):
         (self.root / "output/a_cover.jpg").write_bytes(b"jpg")
         done = [m for m in self.go() if m.startswith("send")]
         self.assertEqual(done, ["sendPhoto", "sendVideo"])
+
+    def test_a_failed_video_does_not_repeat_the_cover(self):
+        self.pair()
+        (self.root / "output/a_cover.jpg").write_bytes(b"jpg")
+        import os
+        os.utime(self.root / "output/a.mp4", (7000, 7000))
+        good, broken = bot.call, [True]
+
+        def call(method, **fields):
+            if method == "sendVideo" and broken[0]:
+                self.calls.append(("tried", {}))
+                raise ConnectionError("weak")
+            return good(method, **{k: v for k, v in fields.items() if k != "photo"})
+        clock = [time.time()]
+        with mock.patch.object(bot, "call", call), mock.patch.object(bot.time, "time", lambda: clock[0]):
+            seen = [[m for m in self.go() if m != "getUpdates"]]
+            seen.append([m for m in self.go() if m != "getUpdates"])      # waits before trying again
+            for step in range(3):
+                clock[0] += 700
+                broken[0] = step < 1
+                seen.append([m for m in self.go() if m != "getUpdates"])
+        self.assertEqual(seen, [["sendPhoto", "tried"], [], ["tried", "sendMessage"], ["sendVideo"], []])
+
+    def test_choose_a_time(self):
+        self.pair()
+        self.go()
+        first = next((f for m, f in self.calls if m == "sendVideo"), None)
+        import os
+        os.utime(self.root / "output/a.mp4", (8000, 8000))
+        self.go()
+        first = next(f for m, f in self.calls if m == "sendVideo")
+        self.tap(ME, first["reply_markup"]["inline_keyboard"][1][0]["callback_data"])
+        self.go()
+        times = next(f for m, f in self.calls if m == "editMessageCaption")["reply_markup"]["inline_keyboard"]
+        self.assertIs(self.approved(), False)                              # looking at the times approves nothing
+        self.assertTrue(all(len(b["callback_data"]) <= 64 for row in times for b in row))
+        wish = times[1][1]["callback_data"]
+        self.tap(STRANGER, wish)
+        self.go()
+        self.assertIs(self.approved(), False)
+        self.tap(ME, wish)
+        self.go()
+        self.assertIs(self.approved(), True)
+        self.assertEqual(f"{youtube.make_plan()[0][0][1]:%Y%m%d%H%M}", wish[-12:])
+        self.tap(ME, times[-1][0]["callback_data"])                       # type another time
+        self.go()
+        self.say(ME, "soon")
+        self.go()
+        self.assertEqual(f"{youtube.make_plan()[0][0][1]:%Y%m%d%H%M}", wish[-12:])
+        self.say(ME, "tomorrow 7:35 pm")
+        self.assertIn("editMessageCaption", self.go())
+        self.assertEqual(f"{youtube.make_plan()[0][0][1]:%H:%M}", "19:35")
+        self.assertIsNone(bot.load()["asking"])
+        self.say(ME, "/status")
+        self.go()
+        self.assertIn("Laptop", next(f for m, f in self.calls if m == "sendMessage")["text"])
 
     def test_approve_then_change_mind(self):
         self.pair()

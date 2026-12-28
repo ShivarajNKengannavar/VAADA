@@ -72,6 +72,28 @@ class Tests(unittest.TestCase):
                 self.assertEqual(yt.thumbnails.return_value.set.call_count, calls)
         self.assertTrue(youtube.load_state()["a"]["cover"])
 
+    def test_chosen_time_is_kept_and_others_avoid_it(self):
+        now = dt.datetime(2027, 1, 5, 9, 0).astimezone()
+        at = lambda d, h, m=0: dt.datetime(2027, 1, d, h, m).astimezone().isoformat()
+        self.add("a")
+        self.add("b", publish_at=at(5, 12))
+        self.add("c", publish_at=at(6, 19, 30))
+        self.add("d", publish_at=at(4, 12))            # its time went by
+        self.add("e", publish_at=at(5, 12))            # the same time as b
+        plan = {k: f"{w:%d %H:%M}" for (k, _), w in youtube.make_plan(now)[0]}
+        self.assertEqual(plan, {"b": "05 12:00", "a": "05 18:00", "d": "05 21:00", "e": "06 12:00", "c": "06 19:30"})
+        self.assertEqual(list(plan), ["b", "a", "d", "e", "c"])
+
+    def test_typed_times(self):
+        now = dt.datetime(2026, 12, 28, 21, 50).astimezone()              # a Monday
+        for text, want in (("7:30 pm", "29 Dec 2026 19:30"), ("10:30pm", "28 Dec 2026 22:30"), ("Tomorrow 9 am", "29 Dec 2026 09:00"), ("9 AM tomorrow", "29 Dec 2026 09:00"),
+                           ("30 dec 6:15 pm", "30 Dec 2026 18:15"), ("Dec 30th, at 12 am", "30 Dec 2026 00:00"), ("2 jan 12 pm", "02 Jan 2027 12:00"),
+                           ("friday 18:00", "01 Jan 2027 18:00"), ("mon 6 pm", "04 Jan 2027 18:00"), ("today 23:15", "28 Dec 2026 23:15"), ("00:30", "29 Dec 2026 00:30")):
+            self.assertEqual(f"{youtube.read_time(text, now):%d %b %Y %H:%M}", want, text)
+        for text in ("", "hello", "7", "7:30", "25:00", "13 pm", "today 9 am", "today 10 pm", "32 dec 6 pm", "30 foo 6 pm", "30 jun 6 pm", "next year 6 pm", "7:75 pm"):
+            with self.assertRaises(ValueError, msg=text):
+                youtube.read_time(text, now)
+
     def test_too_close_slot_is_skipped(self):
         self.add("a")
         now = dt.datetime(2027, 1, 5, 11, 45).astimezone()

@@ -3,6 +3,7 @@
 The bot obeys one person only: whoever first sends the code in secrets/telegram_code.txt.
 Telegram keeps button taps for about a day, so a tap made while the laptop is off still counts later.
 """
+import datetime as dt
 import json
 import re
 import secrets
@@ -17,6 +18,7 @@ import youtube
 ROOT = Path(__file__).resolve().parent
 MAX_BYTES, MAX_WRONG, BEAT_EVERY = 49_000_000, 10, 600
 _outbox, _guard = [], threading.Lock()
+_sending = {"busy": False, "news": []}              # the video on its way to the phone, and what became of it
 
 
 def notify(text):
@@ -46,7 +48,7 @@ def pairing_code():
 
 def load():
     path = ROOT / "state/telegram.json"
-    base = {"owner": None, "offset": 0, "sent": {}, "wrong": 0}
+    base = {"owner": None, "offset": 0, "sent": {}, "covers": {}, "tries": {}, "asking": None, "wrong": 0}
     return base | (json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {})
 
 
@@ -82,7 +84,17 @@ def buttons(key, version, chosen=None):
     def one(label, do):
         return {"text": label, "callback_data": f"{do}:{version}:{key}"}
     row = {"a": [one("Reject instead", "r")], "r": [one("Approve instead", "a")]}
-    return {"inline_keyboard": [row.get(chosen, [one("✅ Approve", "a"), one("❌ Reject", "r")])]}
+    pick = [one("\U0001f552 Change the time" if chosen == "a" else "\U0001f552 Choose the time", "c")]
+    return {"inline_keyboard": [row.get(chosen, [one("\u2705 Approve", "a"), one("\u274c Reject", "r")]), pick]}
+
+
+def time_buttons(key, version):
+    """The next free posting times, two in a row."""
+    now = dt.datetime.now().astimezone()
+    free = [{"text": f"{w:%a %d %b}, {w:%I:%M %p}".replace(", 0", ", "), "callback_data": f"t:{version}:{key}:{w:%Y%m%d%H%M}"}
+            for w in youtube.slots(youtube.busy_times(), now, 8)]
+    return {"inline_keyboard": [free[i:i + 2] for i in range(0, len(free), 2)]
+            + [[{"text": "\u2328 Type another time", "callback_data": f"o:{version}:{key}"}, {"text": "\u2b05 Back", "callback_data": f"b:{version}:{key}"}]]}
 
 
 def describe(item, line):
@@ -95,7 +107,55 @@ def posting_time(key):
     return next((f"{when:%a %d %b, %I:%M %p}" for (k, _), when in youtube.make_plan()[0] if k == key), None)
 
 
-def send_new_videos(state):
+def start(job):
+    threading.Thread(target=job, daemon=True).start()
+
+
+def report(*news):
+    with _guard:
+        _sending["news"].append(news)
+
+
+def deliver(owner, key, version, text, file, cover):
+    """Send one video. Runs beside the bot, because on a slow connection it can take many minutes."""
+    try:
+        if cover:
+            call("sendPhoto", photo=cover, wait=120, chat_id=str(owner), caption="Cover for the next video. Approving the video approves this too.")
+            report("cover", key, version)
+        if file.stat().st_size > MAX_BYTES:
+            call("sendMessage", chat_id=owner, text=text + "\n\nToo big to send here. Watch it on the laptop first.", reply_markup=buttons(key, version))
+        else:
+            call("sendVideo", video=file, wait=900, chat_id=str(owner), caption=text, width="1080", height="1920",
+                 supports_streaming="true", reply_markup=buttons(key, version))
+        report("sent", key, version)
+    except Exception as e:
+        report("failed", key, f"{e}" if isinstance(e, (RuntimeError, ConnectionError)) else type(e).__name__)
+    finally:
+        _sending["busy"] = False
+
+
+def collect(state, log):
+    """Write down what became of the videos that were on their way."""
+    with _guard:
+        news, _sending["news"] = _sending["news"], []
+    for what, key, detail in news:
+        if what == "failed":
+            tries = state["tries"].get(key, [0, 0])[0] + 1
+            state["tries"][key] = [tries, time.time() + 60 * min(tries, 10)]
+            log(f"Telegram: {key} not sent yet, try {tries}: {detail}")
+            if tries == 2:
+                notify(f"\u23f3 The video \"{key}\" is ready, but the connection is too weak to send it. I keep trying.")
+        else:
+            state["sent" if what == "sent" else "covers"][key] = detail
+            if what == "sent":
+                state["tries"].pop(key, None)
+                log(f"Sent {key} to the phone")
+    if news:
+        save(state)
+
+
+def send_new_videos(state, log):
+    collect(state, log)
     uploaded = youtube.load_state()
     for path in sorted((ROOT / "queue").glob("*.json"), key=lambda p: p.stat().st_mtime):
         key, item = path.stem, json.loads(path.read_text(encoding="utf-8"))
@@ -103,49 +163,114 @@ def send_new_videos(state):
         if key in uploaded or item.get("approved") is not False or not file.is_file():
             continue
         version = int(file.stat().st_mtime)
-        if state["sent"].get(key) == version:
+        if state["sent"].get(key) == version or state["tries"].get(key, [0, 0])[1] > time.time():
             continue
-        text = describe(item, "Ready for you to watch. Post it?")
+        if _sending["busy"]:
+            return
         cover = ROOT / "output" / f"{key}_cover.jpg"
-        if cover.is_file():
-            call("sendPhoto", photo=cover, wait=300, chat_id=str(state["owner"]), caption="Cover for the next video. Approving the video approves this too.")
-        if file.stat().st_size > MAX_BYTES:
-            call("sendMessage", chat_id=state["owner"], text=text + "\n\nToo big to send here. Watch it on the laptop first.",
-                 reply_markup=buttons(key, version))
-        else:
-            call("sendVideo", video=file, wait=900, chat_id=str(state["owner"]), caption=text, width="1080", height="1920",
-                 supports_streaming="true", reply_markup=buttons(key, version))
-        state["sent"][key] = version
-        save(state)
+        cover = cover if cover.is_file() and state["covers"].get(key) != version else None
+        _sending["busy"] = True
+        text = describe(item, "Ready for you to watch. Post it?")
+        start(lambda: deliver(state["owner"], key, version, text, file, cover))
+        collect(state, log)
+        return
+
+
+def refresh(place, key, version, line, keyboard):
+    """Rewrite the message that holds the buttons."""
+    item = json.loads((ROOT / "queue" / f"{key}.json").read_text(encoding="utf-8"))
+    edit, field = ("editMessageCaption", "caption") if place["video"] else ("editMessageText", "text")
+    try:
+        call(edit, chat_id=place["chat"], message_id=place["id"], reply_markup=keyboard, **{field: describe(item, line)})
+    except RuntimeError as e:
+        if "not modified" not in str(e):            # the same button tapped twice
+            raise
+
+
+def approve(key, when=None):
+    youtube.decide(key, True, when)
+    when = posting_time(key)
+    line = f"\u2705 Approved. Posting time: {when}." if when else "\u2705 Approved."
+    return line if youtube.TOKEN.exists() else line + " It uploads once YouTube is connected."
+
+
+def problem(key, version):
+    """Why this button no longer works, or None."""
+    path = ROOT / "queue" / f"{key}.json"
+    if not path.is_file():
+        return "That video is no longer in the queue"
+    file = ROOT / json.loads(path.read_text(encoding="utf-8"))["video"]
+    if key in youtube.load_state():
+        return "Too late to change here: it is already on YouTube"
+    if not file.is_file() or int(file.stat().st_mtime) != int(version):
+        return "This is an old version. Please use the newest message"
 
 
 def decide(tap, state):
-    """Handle a tap on Approve or Reject; returns the short text shown on the phone."""
-    m = re.fullmatch(r"([ar]):(\d+):([\w-]+)", tap.get("data", ""))
-    path = ROOT / "queue" / f"{m[3]}.json" if m else None
-    if not path or not path.is_file():
-        return "That video is no longer in the queue"
-    item, key = json.loads(path.read_text(encoding="utf-8")), m[3]
-    file = ROOT / item["video"]
-    if key in youtube.load_state():
-        return "Too late to change here: it is already on YouTube"
-    if not file.is_file() or int(file.stat().st_mtime) != int(m[2]):
-        return "This is an old version. Please use the newest message"
-    youtube.decide(key, m[1] == "a")
-    if m[1] == "a":
-        when = posting_time(key)
-        line = f"✅ Approved. Next free posting time: {when}." if when else "✅ Approved."
-        if not youtube.TOKEN.exists():
-            line += " It uploads once YouTube is connected."
-    else:
-        line = "❌ Rejected. It will not be posted."
+    """Handle a tap on a button; returns the short text shown on the phone."""
+    m = re.fullmatch(r"([arcob]):(\d+):([\w-]+)|(t):(\d+):([\w-]+):(\d{12})", tap.get("data", ""))
+    if not m:
+        return "That button no longer works"
+    do, version, key = (m[1], m[2], m[3]) if m[1] else (m[4], m[5], m[6])
+    if wrong := problem(key, version):
+        return wrong
     message = tap.get("message")
-    if message:
-        edit = "editMessageCaption" if "video" in message else "editMessageText"
-        field = {"caption" if "video" in message else "text": describe(item, line)}
-        call(edit, chat_id=message["chat"]["id"], message_id=message["message_id"],
-             reply_markup=buttons(key, m[2], m[1]), **field)
-    return "Approved" if m[1] == "a" else "Rejected"
+    place = {"chat": message["chat"]["id"], "id": message["message_id"], "video": "video" in message} if message else None
+    if do in "cob" and not place:
+        return "This message is too old. Please use Approve or Reject"
+    if do == "c":
+        refresh(place, key, version, "\U0001f552 When should it be posted? Choosing a time also approves the video.", time_buttons(key, version))
+        return "Choose a time"
+    if do == "o":
+        state["asking"] = {"key": key, "version": version, "place": place}
+        save(state)
+        call("sendMessage", chat_id=state["owner"], text="Send me the time, for example:\n7:30 pm\ntomorrow 9 am\n30 dec 6:15 pm")
+        return "Type the time in the chat"
+    if do == "b":
+        item = json.loads((ROOT / "queue" / f"{key}.json").read_text(encoding="utf-8"))
+        chosen = {True: "a", "rejected": "r"}.get(item.get("approved"))
+        line = f"\u2705 Approved. Posting time: {posting_time(key)}." if chosen == "a" else "\u274c Rejected. It will not be posted." if chosen else "Ready for you to watch. Post it?"
+        state["asking"] = None
+        refresh(place, key, version, line, buttons(key, version, chosen))
+        return "OK"
+    when = None
+    if do == "t":
+        when = dt.datetime.strptime(m[7], "%Y%m%d%H%M").astimezone()
+        if when < dt.datetime.now().astimezone() + dt.timedelta(minutes=20):
+            return "That time has passed. Please choose another"
+        own = json.loads((ROOT / "queue" / f"{key}.json").read_text(encoding="utf-8")).get("publish_at")
+        if when.isoformat() in youtube.busy_times() and when.isoformat() != own:
+            return "Another video has that time now. Please choose another"
+    state["asking"] = None
+    if do == "r":
+        youtube.decide(key, False)
+        line = "\u274c Rejected. It will not be posted."
+    else:
+        line = approve(key, when)
+    if place:
+        refresh(place, key, version, line, buttons(key, version, "r" if do == "r" else "a"))
+    return "Rejected" if do == "r" else "Approved"
+
+
+def typed_time(text, state):
+    """The owner typed a posting time; returns the answer."""
+    ask = state["asking"]
+    if wrong := problem(ask["key"], ask["version"]):
+        state["asking"] = None
+        return wrong
+    try:
+        when = youtube.read_time(text)
+    except ValueError as e:
+        return str(e)
+    if when.isoformat() in youtube.busy_times():
+        return "Another video already has that time. Please send a different one"
+    line = approve(ask["key"], when)
+    state["asking"] = None
+    try:
+        refresh(ask["place"], ask["key"], ask["version"], line, buttons(ask["key"], ask["version"], "a"))
+    except RuntimeError:
+        pass                                        # the message was deleted; the answer below still says it
+    return line
 
 
 def summary():
@@ -169,6 +294,7 @@ def handle(update, state):
         if tap["from"]["id"] != state["owner"]:
             return
         answer = decide(tap, state)
+        save(state)
         try:
             call("answerCallbackQuery", callback_query_id=tap["id"], text=answer)
         except RuntimeError:
@@ -191,7 +317,8 @@ def handle(update, state):
         else:
             call("sendMessage", chat_id=who, text="This is a private bot. Send your 6-digit code to connect.")
     elif who == state["owner"]:
-        call("sendMessage", chat_id=who, text=summary())
+        asked = state["asking"] and text and not text.startswith("/")
+        call("sendMessage", chat_id=who, text=typed_time(text, state) if asked else summary())
 
 
 def heartbeat(state, now=None):
@@ -218,10 +345,10 @@ def heartbeat(state, now=None):
     save(state)
 
 
-def step(state, wait=25):
+def step(state, wait=25, log=print):
     """Send what is waiting, then listen for taps for a while."""
     if state["owner"]:
-        send_new_videos(state)
+        send_new_videos(state, log)
         while _outbox:
             call("sendMessage", chat_id=state["owner"], text=_outbox[0])
             with _guard:
@@ -243,13 +370,13 @@ def run(log):
         try:
             if token():
                 pairing_code()
-                step(load())
+                step(load(), log=log)
                 last = None
             else:
                 time.sleep(30)
         except Exception as e:
-            problem = f"Telegram: {e}" if isinstance(e, (RuntimeError, ConnectionError)) else f"Telegram: {type(e).__name__}"
-            if problem != last:
-                log(problem)
-                last = problem
+            now = f"Telegram: {e}" if isinstance(e, (RuntimeError, ConnectionError)) else f"Telegram: {type(e).__name__}"
+            if now != last:
+                log(now)
+                last = now
             time.sleep(30)
