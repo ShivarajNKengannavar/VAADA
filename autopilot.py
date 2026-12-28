@@ -1,7 +1,7 @@
 """Works through the queue on its own, using no AI service: renders, then uploads what was approved.
 
 Starts at sign-in from a shortcut in the Windows Startup folder. Delete that shortcut to turn it off.
-  - renders one queued video at a time, and only while the charger is connected
+  - renders one queued video at a time, on the charger or on battery, until the battery is nearly empty
   - continues an unfinished render from its last saved frame
   - sends finished videos to the owner's phone for approval, if a Telegram bot is set up
   - uploads only approved videos, and only once YouTube is connected
@@ -25,7 +25,8 @@ STATE = ROOT / "state"
 PYTHON = ROOT / "venv/Scripts/python.exe"
 HIDDEN = subprocess.CREATE_NO_WINDOW
 GENTLE = HIDDEN | subprocess.BELOW_NORMAL_PRIORITY_CLASS       # the laptop stays usable while it renders
-PAUSE, UPLOAD_EVERY, MAX_FAILURES, ALERT_AFTER = 30, 5 * 60, 2, 2 * 60
+PAUSE, UPLOAD_EVERY, MAX_FAILURES = 30, 5 * 60, 2
+STOP_AT, START_AT = 15, 20                                    # battery percent: stop rendering, and enough to start one
 
 
 def log(text):
@@ -50,9 +51,17 @@ class Power(ctypes.Structure):
                 ("saver", ctypes.c_ubyte), ("left", ctypes.c_ulong), ("full", ctypes.c_ulong)]
 
 
-def charging():
+def battery():
+    """(charger connected, percent left). A computer without a battery counts as connected."""
     p = Power()
-    return bool(ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(p))) and p.ac == 1
+    if not ctypes.windll.kernel32.GetSystemPowerStatus(ctypes.byref(p)) or p.percent > 100:
+        return True, 100
+    return p.ac == 1, p.percent
+
+
+def enough_power(least):
+    plugged, percent = battery()
+    return plugged or percent > least
 
 
 def keep_awake(on):
@@ -60,19 +69,50 @@ def keep_awake(on):
     return ctypes.windll.kernel32.SetThreadExecutionState(0x80000000 | (0x00000001 if on else 0)) & 0xFFFFFFFF
 
 
-_wait = {"since": None, "told": False}
+class PowerWatch:
+    """Tells the owner at once when the charger stops, when the battery is nearly empty, and when power is back."""
+    def __init__(self):
+        self.off = self.told = self.low = False
+        self.count = 0
+
+    def look(self, plugged, percent, waiting):
+        """Called every few seconds. waiting: is there a video to render?"""
+        self.count = self.count + 1 if plugged == self.off else 0          # the opposite of what we last believed
+        if self.count >= 3:                                                # ignores a loose plug that comes straight back
+            self.off, self.count = not plugged, 0
+            log(f"Charger {'stopped' if self.off else 'connected'}, battery {percent}%")
+            if self.off and waiting:
+                self.told = True
+                telegram_bot.notify(f"\U0001f50c The charger stopped at {dt.datetime.now():%I:%M %p}. Battery: {percent}%.\n"
+                                    f"I keep rendering on battery and stop at {STOP_AT}%. Please check the plug or the power.")
+            elif not self.off:
+                if self.told:
+                    telegram_bot.notify(f"\u2705 The charger is back. Battery: {percent}%.")
+                self.told = self.low = False
+        if self.off and percent <= STOP_AT and not self.low:
+            self.low = True
+            if waiting:
+                self.told = True
+                telegram_bot.notify(f"\U0001faab Battery {percent}%: rendering is paused and the laptop may go to sleep. Nothing is lost.\n"
+                                    "Plug in the charger and wake the laptop to continue.")
 
 
-def charger_alert(title):
-    """Tell the owner once when a video has been waiting for the charger; None means nothing is waiting."""
-    if title is None:
-        _wait.update(since=None, told=False)
-        return
-    if _wait["since"] is None:
-        _wait["since"] = time.monotonic()
-    if not _wait["told"] and time.monotonic() - _wait["since"] >= ALERT_AFTER:
-        _wait["told"] = True
-        telegram_bot.notify(f"🔌 Please plug in the charger. \"{title}\" is waiting to render.")
+def watch_power():
+    watch = PowerWatch()
+    while True:
+        try:
+            watch.look(*battery(), next_video() is not None)
+        except Exception as e:
+            log(f"Power watch problem: {type(e).__name__}: {e}")
+        time.sleep(10)
+
+
+def rest():
+    """Let Windows sleep, after giving the last messages up to two minutes to reach the phone."""
+    end = time.monotonic() + 120
+    while telegram_bot.pending() and time.monotonic() < end and not battery()[0]:
+        time.sleep(2)
+    keep_awake(False)
 
 
 def failures():
@@ -130,15 +170,12 @@ def render(key, item):
         job = subprocess.Popen([str(PYTHON), str(ROOT / "make_video.py"), str(ROOT / "stories" / f"{key}.json")],
                                stdout=out, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, creationflags=GENTLE)
         try:
-            unplugged = 0
             while job.poll() is None:
                 status(f"Rendering {key}")
                 time.sleep(min(PAUSE, 10))
-                unplugged = 0 if charging() else unplugged + 1
-                if unplugged >= 3:                 # ignores a loose plug that comes straight back
+                if not enough_power(STOP_AT):
                     stop_tree(job)
-                    keep_awake(False)
-                    log(f"Charger removed, {key} paused; it continues from its last frame")
+                    log(f"Battery nearly empty, {key} paused; it continues from its last frame")
                     return
         except BaseException:
             stop_tree(job)
@@ -218,15 +255,18 @@ def main():
     log("Started")
     threading.Thread(target=telegram_bot.run, args=(log,), daemon=True).start()
     threading.Thread(target=upload_loop, daemon=True).start()
+    threading.Thread(target=watch_power, daemon=True).start()
     while True:
         try:
             open_page()
-            keep_awake(charging())
             job = next_video()
-            charger_alert(job[1].get("title", job[0]).split(" #")[0] if job and not charging() else None)
+            if battery()[0] or (job and enough_power(START_AT)):
+                keep_awake(True)
+            else:                                  # on battery with nothing to do, or nearly empty
+                rest()
             if not job:
                 status("Nothing to render")
-            elif not charging():
+            elif not enough_power(START_AT):
                 status("Waiting for the charger")
             elif someone_else_renders():
                 status("Waiting for another render to finish")

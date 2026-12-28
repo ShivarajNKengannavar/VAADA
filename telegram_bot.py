@@ -15,7 +15,7 @@ from pathlib import Path
 import youtube
 
 ROOT = Path(__file__).resolve().parent
-MAX_BYTES, MAX_WRONG = 49_000_000, 10
+MAX_BYTES, MAX_WRONG, BEAT_EVERY = 49_000_000, 10, 600
 _outbox, _guard = [], threading.Lock()
 
 
@@ -23,6 +23,12 @@ def notify(text):
     """Queue a short message for the owner; it is sent when there is internet."""
     with _guard:
         _outbox.append(text)
+
+
+def pending():
+    """Messages that have not reached the phone yet."""
+    with _guard:
+        return len(_outbox)
 
 
 def token():
@@ -147,6 +153,13 @@ def summary():
         doing = json.loads((ROOT / "state/autopilot.json").read_text(encoding="utf-8"))["doing"]
     except (OSError, ValueError, KeyError):
         doing = "Unknown"
+    if doing.startswith("Rendering "):
+        try:
+            build = ROOT / "build" / doing.split()[1]
+            total = sum(s["frames"] for s in json.loads((build / "timing.json").read_text(encoding="utf-8"))["shots"])
+            doing += f", {len(list((build / 'frames').glob('f_*.png')))} of {total} pictures"
+        except (OSError, ValueError, KeyError):
+            pass
     waiting = [k for k, why in youtube.make_plan()[1] if why == "not approved yet"]
     return f"Laptop: {doing}\nWaiting for you: {', '.join(waiting) or 'nothing'}"
 
@@ -181,6 +194,30 @@ def handle(update, state):
         call("sendMessage", chat_id=who, text=summary())
 
 
+def heartbeat(state, now=None):
+    """Keep one pinned message fresh, so the owner can see from anywhere whether the laptop is still working."""
+    now = now or time.time()
+    beat = state.setdefault("heartbeat", {"id": None, "at": 0})
+    if 0 <= now - beat["at"] < BEAT_EVERY:
+        return
+    text = (f"\U0001f7e2 Working at {time.strftime('%I:%M %p, %d %b', time.localtime(now))}\n{summary()}\n\n"
+            "This updates every 10 minutes. If the time is old, the laptop is asleep, off or without internet.")
+    beat["at"] = now                                # counted before trying, so a refusal can never cause a flood of messages
+    try:
+        if beat["id"] is None:
+            raise RuntimeError("no message yet")
+        call("editMessageText", chat_id=state["owner"], message_id=beat["id"], text=text)
+    except RuntimeError:                            # first time, or the owner deleted it
+        save(state)
+        beat["id"] = call("sendMessage", chat_id=state["owner"], text=text, disable_notification=True).get("message_id")
+        save(state)
+        try:
+            call("pinChatMessage", chat_id=state["owner"], message_id=beat["id"], disable_notification=True)
+        except RuntimeError:
+            pass                                    # it still works unpinned
+    save(state)
+
+
 def step(state, wait=25):
     """Send what is waiting, then listen for taps for a while."""
     if state["owner"]:
@@ -189,6 +226,7 @@ def step(state, wait=25):
             call("sendMessage", chat_id=state["owner"], text=_outbox[0])
             with _guard:
                 _outbox.pop(0)
+        heartbeat(state)
     for update in call("getUpdates", wait=wait + 15, offset=state["offset"], timeout=wait,
                        allowed_updates=["message", "callback_query"]):
         try:

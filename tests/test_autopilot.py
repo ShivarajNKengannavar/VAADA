@@ -64,15 +64,30 @@ class Tests(unittest.TestCase):
         self.assertEqual(ap.keep_awake(False), 0x80000001)      # Windows returns the setting before the call
         self.assertEqual(ap.keep_awake(False), 0x80000000)
 
-    def test_charger_alert_once_per_wait(self):
-        self.addCleanup(ap.charger_alert, None)
-        with mock.patch.object(ap.telegram_bot, "notify") as notify, mock.patch.object(ap.time, "monotonic") as clock:
-            for now, title, sent in ((0, "A", 0), (60, "A", 0), (130, "A", 1), (900, "A", 1), (930, None, 1),
-                                     (960, "A", 1), (1000, None, 1), (1030, "A", 1), (1160, "A", 2)):
-                clock.return_value = now
-                ap.charger_alert(title)
-                self.assertEqual(notify.call_count, sent, now)
-        self.assertIn("charger", notify.call_args.args[0])
+    def test_power_messages(self):
+        watch = ap.PowerWatch()
+        with mock.patch.object(ap.telegram_bot, "notify") as notify:
+            for plugged, percent, sent in ((True, 100, 0), (False, 100, 0), (True, 100, 0), (False, 99, 0), (False, 99, 0), (False, 98, 1), (False, 60, 1),
+                                           (False, 15, 2), (False, 14, 2), (True, 14, 2), (True, 15, 2), (True, 16, 3), (True, 50, 3)):
+                watch.look(plugged, percent, True)
+                self.assertEqual(notify.call_count, sent, (plugged, percent))
+            self.assertIn("back", notify.call_args.args[0])
+            for _ in range(5):
+                watch.look(False, 10, False)       # nothing to render: no messages
+            self.assertEqual(notify.call_count, 3)
+
+    def test_battery_rules(self):
+        for state, going, starting in (((True, 3), True, True), ((False, 90), True, True), ((False, 18), True, False), ((False, 15), False, False)):
+            with mock.patch.object(ap, "battery", lambda: state):
+                self.assertEqual((ap.enough_power(ap.STOP_AT), ap.enough_power(ap.START_AT)), (going, starting), state)
+
+    def test_last_messages_leave_before_sleep(self):
+        left = [2, 1, 0]
+        with mock.patch.object(ap, "battery", lambda: (False, 10)), mock.patch.object(ap.telegram_bot, "pending", lambda: left.pop(0)), \
+                mock.patch.object(ap.time, "sleep"), mock.patch.object(ap, "keep_awake") as awake:
+            ap.rest()
+        self.assertEqual(left, [])
+        awake.assert_called_once_with(False)
 
     def test_untested_story_is_left_alone(self):
         (self.root / "stories/cut.json").write_text("{}")
@@ -81,7 +96,7 @@ class Tests(unittest.TestCase):
     def test_success(self):
         self.add("a")
         (self.root / "mode").write_text("ok")
-        with mock.patch.object(ap, "charging", lambda: True), mock.patch.object(ap, "looks_right", lambda *_: True):
+        with mock.patch.object(ap, "battery", lambda: (True, 100)), mock.patch.object(ap, "looks_right", lambda *_: True):
             ap.render(*ap.next_video())
         self.assertIsNone(ap.next_video())
         self.assertEqual(ap.failures(), {})
@@ -89,7 +104,7 @@ class Tests(unittest.TestCase):
     def test_gives_up_after_two_failures(self):
         self.add("a")
         (self.root / "mode").write_text("fail")
-        with mock.patch.object(ap, "charging", lambda: True):
+        with mock.patch.object(ap, "battery", lambda: (True, 100)):
             ap.render(*ap.next_video())
             ap.render(*ap.next_video())
         self.assertIsNone(ap.next_video())
@@ -97,17 +112,16 @@ class Tests(unittest.TestCase):
     def test_broken_file_is_not_offered(self):
         self.add("a")
         (self.root / "mode").write_text("ok")
-        with mock.patch.object(ap, "charging", lambda: True):
+        with mock.patch.object(ap, "battery", lambda: (True, 100)):
             ap.render(*ap.next_video())            # the pretend file is not a real video
         self.assertFalse((self.root / "output/a.mp4").exists())
         self.assertEqual(ap.failures(), {"a": 1})
 
-    def test_unplugging_stops_everything_and_keeps_the_job(self):
+    def test_an_empty_battery_stops_everything_and_keeps_the_job(self):
         self.add("a")
         (self.root / "mode").write_text("slow")
-        plugged = threading.Event()
-        plugged.set()
-        with mock.patch.object(ap, "charging", plugged.is_set):
+        level = [False, 80]
+        with mock.patch.object(ap, "battery", lambda: tuple(level)):
             t = threading.Thread(target=ap.render, args=ap.next_video())
             t.start()
             for _ in range(200):
@@ -116,7 +130,9 @@ class Tests(unittest.TestCase):
                 time.sleep(.1)
             pid = (self.root / "child").read_text()
             self.assertTrue(alive(pid))
-            plugged.clear()
+            time.sleep(.5)
+            self.assertTrue(alive(pid))            # it carries on without the charger
+            level[1] = 15
             t.join(20)
         self.assertFalse(t.is_alive())
         self.assertFalse(alive(pid))
@@ -160,7 +176,7 @@ class Tests(unittest.TestCase):
             raise SystemExit                       # ends the main loop
 
         with mock.patch.multiple(ap, UPLOAD_EVERY=.05, upload=upload, insights=lambda: None, render=render, open_page=lambda: None,
-                                 charging=lambda: True, someone_else_renders=lambda: False), \
+                                 battery=lambda: (True, 100), someone_else_renders=lambda: False), \
                 mock.patch.object(ap.telegram_bot, "run", lambda log: None):
             self.assertRaises(SystemExit, ap.main)
 

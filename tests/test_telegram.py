@@ -11,6 +11,7 @@ import telegram_bot as bot  # noqa: E402
 import youtube  # noqa: E402
 
 ME, STRANGER = 111, 222
+REAL_HEARTBEAT = bot.heartbeat
 
 
 class Tests(unittest.TestCase):
@@ -22,7 +23,7 @@ class Tests(unittest.TestCase):
             (self.root / d).mkdir()
         (self.root / "secrets/telegram_code.txt").write_text("482913")
         self.calls, self.updates = [], []
-        for target, name, value in ((bot, "ROOT", self.root), (youtube, "ROOT", self.root), (bot, "call", self.fake),
+        for target, name, value in ((bot, "heartbeat", lambda state: None), (bot, "ROOT", self.root), (youtube, "ROOT", self.root), (bot, "call", self.fake),
                                     (youtube, "STATE", self.root / "state/uploads.json"), (youtube, "TOKEN", self.root / "secrets/token.json")):
             p = mock.patch.object(target, name, value)
             p.start()
@@ -61,6 +62,28 @@ class Tests(unittest.TestCase):
         self.go()
         fields = next(f for m, f in self.calls if m == "sendVideo")
         return [b["callback_data"] for b in fields["reply_markup"]["inline_keyboard"][0]]
+
+    def test_one_status_message_is_kept_fresh(self):
+        state, gone = {"owner": ME, "offset": 0, "sent": {}, "wrong": 0}, []
+
+        def call(method, **fields):
+            self.calls.append((method, fields))
+            if method in gone:
+                raise RuntimeError("refused")
+            return {"message_id": 70 + len(self.calls)}
+        with mock.patch.object(bot, "call", call):
+            for now, refuse, want in ((1000, [], ["sendMessage", "pinChatMessage"]), (1300, [], []), (1700, [], ["editMessageText"]),
+                                      (2400, ["editMessageText", "pinChatMessage"], ["editMessageText", "sendMessage", "pinChatMessage"]),
+                                      (3100, ["editMessageText", "sendMessage"], ["editMessageText", "sendMessage"]), (3130, [], [])):
+                self.calls.clear()
+                gone[:] = refuse
+                try:
+                    REAL_HEARTBEAT(state, now)
+                except RuntimeError:
+                    pass
+                state = bot.load()                  # as the running bot does
+                self.assertEqual([m for m, _ in self.calls], want, now)
+        self.assertEqual(state["owner"], ME)
 
     def test_only_the_code_connects(self):
         self.say(STRANGER, "/start")
