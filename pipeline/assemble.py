@@ -2,6 +2,7 @@
 
 python assemble.py BUILD_DIR FONT_DIR OUTPUT.mp4
 BUILD_DIR holds timing.json, captions.ass, voice.wav, bed.wav, dive/ and fall/.
+The short logo clip brand/ending.mp4 is added after a single-scene story.
 """
 import json
 import shutil
@@ -35,6 +36,13 @@ for s in shots:
             cuts[len(frames)] = (205, 228, 245)
         frames += [build / "fall" / f"f_{fall + i:04d}.png" for i in range(n)]
         fall += n
+logo, tail = Path(__file__).resolve().parent.parent / "brand/ending.mp4", []
+if graded and logo.exists():
+    clip = cv2.VideoCapture(str(logo))
+    while (got := clip.read())[0]:
+        tail.append(cv2.resize(got[1], (W, H)) if got[1].shape[:2] != (H, W) else got[1])
+    clip.release()
+length = len(frames) / fps
 missing = [str(f) for f in frames if not f.exists()]
 if missing:
     sys.exit(f"{len(missing)} frames missing, first: {missing[0]}")
@@ -51,13 +59,15 @@ mix = ("[1:a]aresample=48000,highpass=f=75,equalizer=f=280:t=q:w=1.1:g=-2,"
        "acompressor=threshold=-20dB:ratio=3:attack=5:release=90:makeup=2,"
        "asplit[v][duck];[2:a]aresample=48000,volume=0.34,equalizer=f=2200:t=q:w=.6:g=-8[b];"
        "[b][duck]sidechaincompress=threshold=0.02:ratio=6:attack=10:release=350[low];"
-       "[v][low]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[a];"
+       "[v][low]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[main];"
+       + (f"[main]apad,atrim=0:{length:.5f},aformat=channel_layouts=mono[m];[3:a]aresample=48000,aformat=channel_layouts=mono[e];[m][e]concat=n=2:v=0:a=1[a];"
+          if tail else "[main]anull[a];") +
        "[0:v]ass=captions.ass:fontsdir=fonts,format=yuv420p[vid]")
 ff = subprocess.Popen(
     ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
-     "-r", str(fps), "-i", "-", "-i", "voice.wav", "-i", "bed.wav", "-filter_complex", mix,
+     "-r", str(fps), "-i", "-", "-i", "voice.wav", "-i", "bed.wav", *(["-i", str(logo)] if tail else []), "-filter_complex", mix,
      "-map", "[vid]", "-map", "[a]", "-c:v", "libx264", "-preset", "medium", "-crf", "18",
-     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", str(len(frames) / fps), str(tmp)],
+     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "-t", str(length + len(tail) / fps), str(tmp)],
     stdin=subprocess.PIPE, cwd=build)
 yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j].astype(np.float32)
 glow = np.exp(-(xx ** 2 * .9 + (yy + .15) ** 2 * 1.5))[..., None]
@@ -112,8 +122,11 @@ for i, path in enumerate(frames):
         if near > 0:
             img = (img * (1 - near ** 1.5) + np.array(colour) * near ** 1.5).astype(np.uint8)
     ff.stdin.write(img.tobytes())
+for i, logo_frame in enumerate(tail):    # the last picture melts into the logo
+    k = max(0, 1 - (i + 1) / 6)
+    ff.stdin.write((cv2.addWeighted(img, k, logo_frame, 1 - k, 0) if k else logo_frame).tobytes())
 ff.stdin.close()
 if ff.wait():
     sys.exit("ffmpeg failed")
 tmp.replace(output)
-print(f"{output}  {len(frames)} frames, {len(frames) / fps:.2f}s")
+print(f"{output}  {len(frames)} frames, {length:.2f}s, and {len(tail) / fps:.2f}s of logo")

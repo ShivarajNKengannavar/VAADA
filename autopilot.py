@@ -175,13 +175,13 @@ def someone_else_renders():
 
 
 def looks_right(key, item):
-    """The finished file has sound, and is as long as its narration."""
+    """The finished file has sound, and is as long as its narration, or a little longer with the logo at the end."""
     out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type:format=duration", "-of", "json",
                           str(ROOT / item["video"])], capture_output=True, text=True, creationflags=HIDDEN)
     try:
         info = json.loads(out.stdout)
         want = json.loads((ROOT / "build" / key / "timing.json").read_text())["total"]
-        return {s["codec_type"] for s in info["streams"]} >= {"video", "audio"} and abs(float(info["format"]["duration"]) - want) < 1
+        return {s["codec_type"] for s in info["streams"]} >= {"video", "audio"} and -1 < float(info["format"]["duration"]) - want < 3
     except (ValueError, KeyError, OSError):
         return False
 

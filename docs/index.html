@@ -27,6 +27,7 @@ img,video,canvas{display:block;max-width:100%}a{color:inherit}ol{list-style:none
 .go:hover{background:#fff;transform:translateY(-2px)}.line{background:none;color:inherit;border:1.5px solid #fff6}.line:hover{background:#fff2}
 
 .hero{position:relative;isolation:isolate;height:min(100svh,1040px);min-height:620px;overflow:hidden;display:flex;flex-direction:column;background:radial-gradient(ellipse 70% 60% at 50% 62%,#5a260f 0,#170803 55%,#000 100%)}
+.word img{display:block;width:min(88vw,1500px);height:auto;margin:auto}
 nav{position:relative;z-index:3;display:flex;gap:10px;align-items:center;padding-block:20px;font-weight:600}
 nav span{margin-right:auto}nav a:not(.go){display:inline-flex;align-items:center;min-height:48px;padding:0 14px;text-decoration:none}nav a:not(.go):hover{text-decoration:underline}
 nav .go{min-height:46px;padding:0 20px}
@@ -89,15 +90,15 @@ footer{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:26px;font-size:16p
 </head>
 <body>
 <header class="hero">
-  <h1 class="word">VAADA</h1>
+  <h1 class="word"><img src="media/wordmark.svg" alt="VAADA" width="1134" height="296"></h1>
   <img class="planet" src="media/planet.webp" alt="" width="1300" height="1300">
   <picture><source srcset="media/astronaut-still.webp" media="(prefers-reduced-motion:reduce)"><img class="fall" src="media/astronaut.webp" alt="An astronaut falling towards Jupiter"></picture>
-  <nav class="pad"><img src="media/mark.webp" alt="VAADA logo" width="45" height="44"><span lang="hi">वादा, a promise</span><a href="#films">Films</a><a href="#how">How it's made</a><a href="https://github.com/ShivarajNKengannavar/VAADA">GitHub</a><a class="go" href="https://www.youtube.com/@VaadaExplains?sub_confirmation=1">Subscribe</a></nav>
+  <nav class="pad"><img src="media/mark.webp" alt="VAADA logo" width="44" height="44"><span lang="hi">वादा, a promise</span><a href="#films">Films</a><a href="#how">How it's made</a><a href="https://github.com/ShivarajNKengannavar/VAADA">GitHub</a><a class="go" href="https://www.youtube.com/@VaadaExplains?sub_confirmation=1">Subscribe</a></nav>
   <div class="lead pad"><p>Something amazing, explained in 3D, in about thirty seconds.</p><div class="row"><a class="go" href="#films">See the films</a><a class="go line" href="https://www.youtube.com/@VaadaExplains">YouTube channel</a></div></div>
 </header>
 
 <main>
-<section class="films pad" id="films"><div class="in"><h2>The first four films</h2><div class="wall" id="wall"></div></div></section>
+<section class="films pad" id="films"><div class="in"><h2>The films</h2><div class="wall" id="wall"></div></div></section>
 
 <section class="eng" id="engine" aria-label="Inside a jet engine">
   <div class="stage"><canvas id="engineview" width="540" height="960" role="img" aria-label="A 3D jet engine that opens, burns fuel and cools its blades as you scroll"></canvas></div>
@@ -120,8 +121,8 @@ footer{display:flex;flex-wrap:wrap;gap:4px 26px;padding-block:26px;font-size:16p
 </div></section>
 
 <section class="next">
-  <article><video muted loop playsinline preload="metadata" poster="media/blood.webp" src="media/blood.mp4" aria-label="Red blood cells rushing out of a torn vessel"></video><span>Coming next</span><h2>What happens when you get a cut?</h2><p>Your body squeezes the vessel, plugs the gap and rebuilds the skin.</p></article>
-  <article class="vol"><img src="media/mars.webp" loading="lazy" alt="Olympus Mons, about 22 kilometres tall, towering over Mount Everest at 8,849 metres. Heights are to scale, widths are not."><span>Coming next</span><h2>The tallest volcano we know of</h2><p>Olympus Mons on Mars, beside Everest. Heights are to scale, widths are not.</p></article>
+  <article><video muted loop playsinline preload="metadata" poster="media/blood.webp" src="media/blood.mp4" aria-label="Red blood cells rushing out of a torn vessel"></video><span>Out now</span><h2>What happens when you get a cut?</h2><p>Your body squeezes the vessel, plugs the gap and rebuilds the skin.</p></article>
+  <article class="vol"><img src="media/mars.webp" loading="lazy" alt="Olympus Mons, about 22 kilometres tall, towering over Mount Everest at 8,849 metres. Heights are to scale, widths are not."><span>Out now</span><h2>The tallest volcano we know of</h2><p>Olympus Mons on Mars, beside Everest. Heights are to scale, widths are not.</p></article>
 </section>
 
 <section class="how pad" id="how"><div class="in">
@@ -147,8 +148,10 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const films=[
  {name:"What's really inside a jet engine?",pic:'poster-jet_engine.webp',id:'jEBogMRFpjM',at:'2026-12-27T09:00:00+05:30'},
  {name:'What if you fell into Jupiter?',pic:'poster-jupiter.webp',id:'IF8UqhGFkFY',at:'2026-12-27T12:00:00+05:30'},
- {name:'What happens when you get a cut?',clip:'blood.mp4'},
- {name:'The tallest volcano we know of',pic:'mars.webp'}];
+ {name:'What happens when you get a cut?',clip:'blood.mp4',id:'_fAm-ksz6uk',at:'2026-12-27T18:00:00+05:30'},
+ {name:'What makes Mount Everest look tiny?',pic:'poster-mountain.webp',id:'suerllVw3ko',at:'2026-12-28T09:00:00+05:30'},
+ {name:'How does a petrol pump know when to stop?',pic:'poster-petrol.webp',id:'TwaeqtSTQlo',at:'2026-12-28T22:30:00+05:30'},
+ {name:'How do the balls get inside a ball bearing?',pic:'poster-bearing.webp',id:'Yhc7pExfiDc',at:'2026-12-29T09:00:00+05:30'}];
 const when=d=>(d.toDateString()===new Date().toDateString()?'Out today at ':'Out '+d.toLocaleDateString([],{day:'numeric',month:'short'})+' at ')+d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
 document.getElementById('wall').innerHTML=films.map(f=>{
   const live=f.id&&new Date(f.at)<=new Date();
