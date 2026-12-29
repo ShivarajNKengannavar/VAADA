@@ -226,13 +226,19 @@ def mist(t, a=.12, y=1250):
 
 
 def front_grass(t, a=1.0):
-    """Dark blades right in front of the lens."""
-    with layer(1.7) as c:
-        for x, _, s, k in GRASS[:130]:
-            x = (x - .5) * 3400
-            tall = 90 + 210 * s
-            bend = 16 * math.sin(1.1 * t + x / 200)
-            c.drawPath(curve([(x, 2330), (x + bend * .4, 2330 - tall), (x + bend + 40 * (k - .5), 2330 - 1.9 * tall)]), paint((4, 6, 10), a, stroke=11 - 5 * k))
+    """Dark, pointed blades right in front of the lens. They stay at the bottom, whatever the camera does."""
+    for x, y, s, k in GRASS[:170]:
+        x = (x * 3400 - g["cam"][0] * 1.7) % 3400 - 200
+        if x > W + 120:
+            continue
+        tall, wide = 70 + 230 * s * s, 9 + 12 * k
+        lean = 90 * (y - .5) + 14 * math.sin(1.1 * t + x / 200)
+        blade = skia.Path()
+        blade.moveTo(x - wide, H + 10)
+        blade.quadTo(x - wide * .5 + lean * .2, H - tall * .6, x + lean, H - tall)
+        blade.quadTo(x + wide * .6 + lean * .3, H - tall * .5, x + wide, H + 10)
+        blade.close()
+        g["c"].drawPath(blade, paint(mix((4, 7, 11), (10, 17, 21), k), a))
 
 
 def beam(x, y, angle, long, wide, rgb=(170, 195, 225), a=.12):
