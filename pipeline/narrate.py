@@ -339,6 +339,38 @@ if story.get("sound") == "heavy":        # every hour a heavier weight lands: de
     bed += .55 * fade(cues["crush"] + .1, cues["crush"] + 1.6, .35) * band(35, 420)
     for k in range(18):
         hit(cues["crush"] + .15 + .075 * k + .03 * rng.random(), (.5 - .015 * k) * np.sin(2 * np.pi * (90 + 160 * rng.random()) * d) * np.exp(-20 * d))
+if story.get("sound") == "horror":       # a low drone that beats against itself, clicking legs, wet growth, and silence before the bite
+    def tone_at(f, wobble=0.0):
+        return np.sin(2 * np.pi * np.cumsum(f * (1 + wobble * np.sin(2 * np.pi * .13 * time))) / sr)
+    bed *= .35
+    bed += .15 * (tone_at(49, .01) + .8 * tone_at(51.9, .012) + .45 * tone_at(98.6, .01) + .22 * tone_at(139, .02)) * (.8 + .2 * np.sin(2 * np.pi * .21 * time))
+    whisper_ = band(1800, 5200)
+    bed += .035 * whisper_ * (.5 + .5 * np.sin(2 * np.pi * .33 * time)) ** 2
+    def click(size, f):
+        return size * np.sin(2 * np.pi * f * d) * np.exp(-150 * d)
+    def riser(end, length, size):
+        k = np.clip((time - end + length) / length, 0, 1) * (time < end)
+        return size * k ** 2.2 * (.5 * band(500, 3000) + .5 * np.sin(2 * np.pi * np.cumsum(180 + 620 * k ** 2) / sr))
+    for a_, b_, gap in ((0.0, at["spore"], .085), (at["climb"], cues["lock"] - .45, .075), (at["rain"] + .4, total, .10)):
+        when = a_ + .1
+        while when < b_ - .05:            # six legs on a hard floor
+            hit(when, click(.11 + .10 * rng.random(), 1700 + 1900 * rng.random()))
+            when += gap * (.5 + rng.random())
+    bed += riser(cues["isnt"], .9, .16) + riser(cues["never"], 1.1, .13) + riser(cues["lock"], .9, .17)
+    low = np.sin(2 * np.pi * np.cumsum(46 * (1 + 1.4 * np.exp(-12 * d))) / sr) * np.exp(-3.2 * d)
+    for when, size in ((cues["isnt"], .95), (cues["network"], .7), (cues["never"], .6), (cues["lock"], 1.1), (cues["grows"], .8), (cues["walk"] + .15, .7)):
+        hit(when, size * low)
+    wet = band(180, 900)
+    def ooze(a_, b_, size):
+        return size * fade(a_, b_, .15) * wet * (.35 + .65 * np.clip(np.sin(2 * np.pi * 7.5 * time + 2 * np.sin(2 * np.pi * 1.7 * time)), 0, 1))
+    bed += ooze(cues["drill"] - .3, cues["shell"] + .5, .34) + ooze(at["inside"], cues["network"], .24) + ooze(cues["grows"] - .4, cues["head"] + .5, .36)
+    hit(cues["lock"], .5 * band(900, 3800)[: len(d)] * np.exp(-26 * d))
+    hit(cues["lock"] + .06, .35 * band(1500, 5000)[: len(d)] * np.exp(-40 * d))
+    beat = at["brain"] + .2               # a heartbeat while we look at the brain
+    while beat < at["climb"] - .3:
+        for lag, size in ((0, .40), (.17, .26)):
+            hit(beat + lag, size * np.sin(2 * np.pi * 55 * d) * np.exp(-18 * d))
+        beat += .82
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

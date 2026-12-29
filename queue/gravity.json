@@ -13,7 +13,7 @@
     "3d animation"
   ],
   "category": "28",
-  "approved": false,
+  "approved": true,
   "cover": {
     "frame": "frames/f_0020.png",
     "words": [
@@ -28,5 +28,6 @@
   "topic_tags": [
     "gravity",
     "physics"
-  ]
+  ],
+  "publish_at": "2026-12-29T18:15:00+05:30"
 }

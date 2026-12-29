@@ -1,0 +1,47 @@
+{
+  "title": "The fungus that takes over an ant",
+  "scene": "zombie_ant.py",
+  "sound": "horror",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "punch": [
+    "isnt",
+    "network",
+    "lock"
+  ],
+  "lines": [
+    {
+      "text": "{shot:intro}Something is moving| this ant.| And it {cue:isnt}isn't the ant.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:spore}It began| with one spore,| that {cue:drill}drilled through| its {cue:shell}shell.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:inside}Inside,| a fungus grew| {cue:around}around its muscles,| and linked up| into one {cue:network}network.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:brain}But here's| the creepy part.| It {cue:never}never enters| the brain.",
+      "pause": 0.65
+    },
+    {
+      "text": "{shot:climb}It makes the ant| leave home,| climb a plant,| and {cue:lock}lock its jaws| on a leaf.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:burst}The ant {cue:dies}dies there.| And days later,| this {cue:grows}grows out| from behind its {cue:head}head.",
+      "pause": 0.8
+    },
+    {
+      "text": "{shot:rain}It drops new spores| on the forest floor.| Right where| more ants {cue:walk}walk by."
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/Ophiocordyceps_unilateralis",
+    "https://www.psu.edu/news/research/story/zombie-ant-brains-left-intact-fungal-parasite",
+    "https://doi.org/10.1073/pnas.1711673114",
+    "https://bmcecol.biomedcentral.com/articles/10.1186/1472-6785-11-13"
+  ]
+}
