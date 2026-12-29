@@ -148,7 +148,14 @@ ass = ["[Script Info]", "ScriptType: v4.00+", "PlayResX: 720", "PlayResY: 1280",
        "Style: Cap,Anton,112,&H00FFFFFF,&H00000000,&H80000000,0,1,8,3,5,30,30,0",
        "Style: Info,Anton,52,&H00FFFFFF,&H00000000,&H80000000,0,1,5,2,8,40,40,0",
        "[Events]", "Format: Layer,Start,End,Style,Text"]
-for n, ph in enumerate(phrases):
+one_word = story.get("captions") == "word"      # drawn stories: one calm word at a time, in the middle
+if one_word:
+    ass.insert(-2, "Style: Word,Anton,74,&H00EAF4FC,&H00000000,&H80000000,0,1,6,2,5,30,30,0")
+    spoken = [w for ph in phrases for w in ph]
+    for (w, s, e), after in zip(spoken, spoken[1:] + [("", total, total)]):
+        stop = after[1] if after[1] - e < .30 else e + .25
+        ass.append(f"Dialogue: 1,{stamp(s)},{stamp(max(stop, s + .06))},Word," + r"{\pos(360,590)}" + w)
+for n, ph in enumerate([] if one_word else phrases):
     shown = [w.upper().strip(".,") for w, _, _ in ph]
     split = rows(shown)
     limit = phrases[n + 1][0][1] if n + 1 < len(phrases) else total
@@ -371,6 +378,58 @@ if story.get("sound") == "horror":       # a low drone that beats against itself
         for lag, size in ((0, .40), (.17, .26)):
             hit(beat + lag, size * np.sin(2 * np.pi * 55 * d) * np.exp(-18 * d))
         beat += .82
+if story.get("sound") == "fable":        # night wind, crickets, a low piano-like note, and everything the animals do
+    def note(f, size, fall=1.6):
+        return size * sum(np.sin(2 * np.pi * f * h * d) * np.exp(-fall * h ** .8 * d) / h ** 1.6 for h in (1, 2, 3, 4)) * np.minimum(1, d * 200)
+    def ding(size, f=1850):
+        return size * sum(np.sin(2 * np.pi * f * h * d) * np.exp(-(4 + 3 * k) * d) / (1 + k) for k, h in enumerate((1, 2.4, 3.9)))
+    def wood(size, f=120):
+        return size * (np.sin(2 * np.pi * f * d) * np.exp(-18 * d) + .7 * band(400, 2200)[: len(d)] * np.exp(-45 * d))
+    def howl_sound(size):
+        k = np.arange(int(2.6 * sr)) / sr
+        f = np.interp(k, (0, .35, .8, 1.7, 2.6), (240, 430, 520, 500, 300)) * (1 + .012 * np.sin(2 * np.pi * 5.5 * k) * np.clip(k - .5, 0, 1))
+        q = 2 * np.pi * np.cumsum(f) / sr
+        x = (np.sin(q) + .45 * np.sin(2 * q) + .16 * np.sin(3 * q)) * np.interp(k, (0, .25, 1.8, 2.6), (0, 1, .8, 0))
+        far = x.copy()
+        for lag, amp in ((.19, .45), (.41, .30), (.67, .18)):      # echo from the hills
+            m = int(lag * sr)
+            far[m:] += amp * x[:-m]
+        return size * far
+    bed *= .30
+    bed += (.10 + .05 * np.sin(2 * np.pi * .11 * time)) * band(140, 620)
+    bed += .012 * np.sin(2 * np.pi * 4300 * time) * (np.sin(2 * np.pi * 21 * time) > 0) * (np.sin(2 * np.pi * .9 * time) > .2)
+    beat, tune = 1.15, (110, 130.8, 103.8, 98)
+    for k in range(int(total / beat)):   # slow and minor, two notes that never resolve
+        root = tune[(k // 4) % 4]
+        hit(k * beat, note(root * (1, 1.5, 2, 1.5)[k % 4], .17))
+        if k % 4 == 0:
+            hit(k * beat, note(root / 2, .26, .9))
+    low = np.sin(2 * np.pi * np.cumsum(44 * (1 + 1.3 * np.exp(-12 * d))) / sr) * np.exp(-2.8 * d)
+    for cue, when in cues.items():
+        if cue in ("howl1", "howl2"):
+            hit(when + .1, howl_sound(.30 if cue == "howl1" else .55))
+        elif cue in ("higher1", "higher2"):
+            for lag in (0, .12, .24):
+                hit(when + lag, wood(.75, 105 + 20 * (cue == "higher2")))
+        elif cue == "gate":
+            hit(when + .08, wood(1.2, 80) + .9 * low)
+        elif cue == "bells":
+            for k in range(9):
+                hit(when - .1 + .09 * k, ding(.13, 1500 + 170 * (k * 5 % 7)))
+        elif cue in ("gone1", "whose", "dog", "quiet", "turned", "her", "threw", "pointing", "system", "seenit", "one"):
+            hit(when, (.95 if cue in ("whose", "her", "pointing") else .6) * low)
+    if "gone1" in cues:
+        for k in range(3):
+            hit(cues["gone1"] + .55 * k, ding(.16, 1700 - 200 * k))
+    for a_, b_ in ((at.get("whose"), total), (at.get("stare"), total), (at.get("circle"), at.get("throw"))):
+        while a_ is not None and a_ < b_ - .3:       # a heart that beats faster and faster
+            for lag, size in ((0, .50), (.16, .32)):
+                hit(a_ + lag, size * np.sin(2 * np.pi * 54 * d) * np.exp(-17 * d))
+            a_ += .62
+    for cue in ("whose", "her", "threw", "turned"):
+        if cue in cues:
+            k = np.clip((time - cues[cue] + 1.2) / 1.2, 0, 1) * (time < cues[cue])
+            bed += .13 * k ** 2.4 * band(300, 2400)
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

@@ -191,6 +191,8 @@ def approve(key, when=None):
     youtube.decide(key, True, when)
     when = posting_time(key)
     line = f"\u2705 Approved. Posting time: {when}." if when else "\u2705 Approved."
+    if not when and json.loads((ROOT / "queue" / f"{key}.json").read_text(encoding="utf-8")).get("series"):
+        return line + " This story is posted once every part is approved."
     return line if youtube.TOKEN.exists() else line + " It uploads once YouTube is connected."
 
 

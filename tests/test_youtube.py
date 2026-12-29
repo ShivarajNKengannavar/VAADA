@@ -84,6 +84,43 @@ class Tests(unittest.TestCase):
         self.assertEqual(plan, {"b": "05 12:00", "a": "05 18:00", "d": "05 21:00", "e": "06 12:00", "c": "06 19:30"})
         self.assertEqual(list(plan), ["b", "a", "d", "e", "c"])
 
+    def part(self, n, **extra):
+        self.add(f"w_{n}", series="Wolf", part=n, parts=3, **extra)
+
+    def test_story_waits_for_every_part(self):
+        self.part(1)
+        self.part(2)
+        self.part(3, approved=False)
+        plan, waiting = youtube.make_plan()
+        self.assertEqual(plan, [])
+        self.assertIn("missing: 3", dict(waiting)["w_1"])
+
+    def test_story_parts_stay_in_order(self):
+        now = dt.datetime(2027, 1, 5, 9, 0).astimezone()
+        at = lambda d, h: dt.datetime(2027, 1, d, h, 0).astimezone().isoformat()
+        self.add("z")
+        self.part(1, publish_at=at(5, 18))
+        self.part(2, publish_at=at(5, 12))             # before part 1, so it moves
+        self.part(3)
+        plan = {k: f"{w:%d %H:%M}" for (k, _), w in youtube.make_plan(now)[0]}
+        self.assertEqual(plan, {"z": "05 12:00", "w_1": "05 18:00", "w_2": "05 21:00", "w_3": "06 12:00"})
+        youtube.save_state({"w_1": {"status": "scheduled", "publish_at": at(6, 12), "video_id": "v1"}})
+        plan = {k: f"{w:%d %H:%M}" for (k, _), w in youtube.make_plan(now)[0]}
+        self.assertEqual((plan["w_2"], plan["w_3"]), ("06 18:00", "06 21:00"))
+
+    def test_playlist_is_made_once(self):
+        for n in (1, 2):
+            self.part(n)
+        youtube.save_state({f"w_{n}": {"status": "scheduled", "publish_at": f"2027-01-0{n}T12:00:00+05:30", "video_id": f"v{n}"} for n in (2, 1)})
+        yt = mock.MagicMock()
+        yt.playlists.return_value.insert.return_value.execute.return_value = {"id": "P"}
+        with mock.patch.object(youtube, "service", lambda: yt):
+            youtube.add_to_playlists()
+            youtube.add_to_playlists()
+        self.assertEqual(yt.playlists.return_value.insert.call_count, 1)
+        sent = [c.kwargs["body"]["snippet"]["resourceId"]["videoId"] for c in yt.playlistItems.return_value.insert.call_args_list]
+        self.assertEqual(sent, ["v1", "v2"])
+
     def test_typed_times(self):
         now = dt.datetime(2026, 12, 28, 21, 50).astimezone()              # a Monday
         for text, want in (("7:30 pm", "29 Dec 2026 19:30"), ("10:30pm", "28 Dec 2026 22:30"), ("Tomorrow 9 am", "29 Dec 2026 09:00"), ("9 AM tomorrow", "29 Dec 2026 09:00"),

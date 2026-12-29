@@ -75,6 +75,17 @@ def slots(taken, now, count):
     return found
 
 
+def held_back(ready, state):
+    """Parts of a story whose other parts are not approved yet. Nobody should wait for an ending that never comes."""
+    there = {(i["series"], i["part"]) for _, i in ready if i.get("series")}
+    for key in state:                   # parts that are on YouTube already
+        path = ROOT / "queue" / f"{key}.json"
+        if path.exists() and (i := json.loads(path.read_text(encoding="utf-8"))).get("series"):
+            there.add((i["series"], i["part"]))
+    return {key: missing for key, i in ready if i.get("series")
+            and (missing := [n for n in range(1, i["parts"] + 1) if (i["series"], n) not in there])}
+
+
 def make_plan(now=None):
     now = now or dt.datetime.now().astimezone()
     state, ready, waiting = load_state(), [], []
@@ -92,7 +103,12 @@ def make_plan(now=None):
             waiting.append((key, "not approved yet"))
         else:
             ready.append((key, item))
+    for key, missing in held_back(ready, state).items():
+        waiting.append((key, "waits until every part is approved; missing: " + ", ".join(map(str, missing))))
+        ready = [r for r in ready if r[0] != key]
     taken, fixed, free = {v["publish_at"] for v in state.values()}, [], []
+    stories = sorted((r for r in ready if r[1].get("series")), key=lambda r: (r[1]["series"], r[1]["part"]))
+    ready = [r for r in ready if not r[1].get("series")]
     for key, item in ready:
         when = dt.datetime.fromisoformat(item["publish_at"]) if item.get("publish_at") else None
         if when and when > now + dt.timedelta(minutes=5) and when.isoformat() not in taken:
@@ -100,6 +116,20 @@ def make_plan(now=None):
             taken.add(when.isoformat())
         else:                           # no wish, or its time went by while the laptop was off
             free.append((key, item))
+    last = {}                           # when the previous part of each story goes out
+    for key, v in state.items():
+        path = ROOT / "queue" / f"{key}.json"
+        name = json.loads(path.read_text(encoding="utf-8")).get("series") if path.exists() else None
+        if name and v.get("publish_at"):
+            last[name] = max(last.get(name, now), dt.datetime.fromisoformat(v["publish_at"]))
+    for key, item in stories:           # always in order: a chosen time counts only if it is after the part before it
+        before = last.get(item["series"], now)
+        when = dt.datetime.fromisoformat(item["publish_at"]) if item.get("publish_at") else None
+        if not (when and when > max(before, now + dt.timedelta(minutes=5)) and when.isoformat() not in taken):
+            when = slots(taken, max(now, before - dt.timedelta(minutes=CONFIG["min_lead_minutes"])), 1)[0]
+        fixed.append(((key, item), when))
+        taken.add(when.isoformat())
+        last[item["series"]] = when
     return sorted(fixed + list(zip(free, slots(taken, now, len(free)))), key=lambda p: p[1]), waiting
 
 
@@ -176,6 +206,7 @@ def schedule():
         upload(plan[:1])
         plan = make_plan()[0]
     add_covers()
+    add_to_playlists()
 
 
 def add_covers():
@@ -201,6 +232,35 @@ def add_covers():
         except Exception as e:          # the video itself is fine without it
             state[key]["cover_tries"] = state[key].get("cover_tries", 0) + 1
             print(f"  cover not added: {key}: {e}")
+        save_state(state)
+
+
+def add_to_playlists():
+    """One public playlist per story, with its parts in order."""
+    state, saved = load_state(), ROOT / "state/playlists.json"
+    lists, todo = json.loads(saved.read_text(encoding="utf-8")) if saved.exists() else {}, []
+    for key, v in state.items():
+        path = ROOT / "queue" / f"{key}.json"
+        if v["status"] == "scheduled" and not v.get("listed") and path.exists():
+            item = json.loads(path.read_text(encoding="utf-8"))
+            if item.get("series"):
+                todo.append((item["series"], item["part"], key))
+    if not todo:
+        return
+    yt = service()
+    for name, _, key in sorted(todo):
+        try:
+            if name not in lists:
+                made = yt.playlists().insert(part="snippet,status", body={"snippet": {"title": name, "description": "A story in parts, by VAADA."},
+                                                                          "status": {"privacyStatus": "public"}}).execute(num_retries=3)
+                lists[name] = made["id"]
+                saved.write_text(json.dumps(lists, indent=1), encoding="utf-8")
+            yt.playlistItems().insert(part="snippet", body={"snippet": {"playlistId": lists[name], "resourceId": {
+                "kind": "youtube#video", "videoId": state[key]["video_id"]}}}).execute(num_retries=3)
+        except Exception as e:          # tried again at the next upload round
+            print(f"  not in the playlist yet: {key}: {e}")
+            return
+        state[key]["listed"] = True
         save_state(state)
 
 

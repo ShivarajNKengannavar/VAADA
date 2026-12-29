@@ -1,0 +1,61 @@
+{
+  "title": "The wolf nobody saw, part 3",
+  "scene": "wolf.py",
+  "drawn": true,
+  "sound": "fable",
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.94,
+  "punch": [
+    "threw",
+    "gate",
+    "pointing",
+    "system"
+  ],
+  "lines": [
+    {
+      "text": "{shot:circle}The lamb had told the truth. And now the whole flock was coming for her.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:throw}The wolf sent you, they said. And they {cue:threw}threw her out, and shut the {cue:gate}gate.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:alone}All night, she waited to be eaten. But no wolf came. There was only {cue:grass}grass, and open sky.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:outside}In the morning, she looked back. And from the outside, she finally saw it.",
+      "pause": 0.4
+    },
+    {
+      "text": "The {cue:spikes}spikes on the fence were {cue:pointing}pointing in.",
+      "pause": 0.95
+    },
+    {
+      "text": "{shot:name}Psychologists have a name for this. {cue:system}System justification.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:people}When people depend on a system, they can defend it, even when it {cue:hurts}hurts them.",
+      "pause": 0.35
+    },
+    {
+      "text": "Because {cue:admit}admitting the truth can feel scarier than any wolf.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:question}So the next time someone tells you to be afraid, ask one question.",
+      "pause": 0.45
+    },
+    {
+      "text": "Has anyone actually {cue:seenit}seen the wolf?",
+      "pause": 0.5
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/System_justification",
+    "https://banaji.sites.fas.harvard.edu/research/publications/articles/1994_Jost_BJSP.pdf"
+  ]
+}

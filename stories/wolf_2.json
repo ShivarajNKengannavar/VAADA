@@ -1,0 +1,65 @@
+{
+  "title": "The wolf nobody saw, part 2",
+  "scene": "wolf.py",
+  "drawn": true,
+  "sound": "fable",
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.94,
+  "punch": [
+    "bells",
+    "howl2",
+    "turned",
+    "her"
+  ],
+  "lines": [
+    {
+      "text": "{shot:recap}A lamb found paw prints. And they started inside the fence.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:trail}She followed them. Past the water. Past the sleeping flock. All the way to the dog's own house.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:pile}Behind it, she found {cue:bells}bells.",
+      "pause": 0.35
+    },
+    {
+      "text": "Dozens of them. One for every sheep the wolf had taken.",
+      "pause": 0.65
+    },
+    {
+      "text": "{shot:hide}That night, she hid, and waited for the howl.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:howl}And it {cue:howl2}came.",
+      "pause": 0.9
+    },
+    {
+      "text": "But there was no wolf. It was the {cue:dog}dog, howling at the moon.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:tell}She ran back and told them everything.",
+      "pause": 0.35
+    },
+    {
+      "text": "The flock went {cue:quiet}quiet. Then, one by one, they {cue:turned}turned around.",
+      "pause": 0.85
+    },
+    {
+      "text": "{shot:stare}But they were not looking at the dog. They were looking at {cue:her}her.",
+      "pause": 0.7
+    },
+    {
+      "text": "{cue:watch}Watch part three.",
+      "pause": 0.3
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/System_justification",
+    "https://banaji.sites.fas.harvard.edu/research/publications/articles/1994_Jost_BJSP.pdf"
+  ]
+}

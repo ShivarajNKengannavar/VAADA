@@ -1,0 +1,73 @@
+{
+  "title": "The wolf nobody saw, part 1",
+  "scene": "wolf.py",
+  "drawn": true,
+  "sound": "fable",
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.94,
+  "punch": [
+    "gone1",
+    "higher1",
+    "higher2",
+    "whose"
+  ],
+  "lines": [
+    {
+      "text": "{shot:night}Every night, the sheep {cue:howl1}heard a wolf.",
+      "pause": 0.35
+    },
+    {
+      "text": "Not one of them had ever {cue:seen}seen it.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:dog}But the dog said, {cue:inside}stay inside my fence, and you will be safe.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:gone}Every morning, one more sheep was {cue:gone1}gone.",
+      "pause": 0.7
+    },
+    {
+      "text": "The wolf, {cue:dogsaid}said the dog.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:fence}So they built the fence {cue:higher1}higher. And {cue:higher2}higher.",
+      "pause": 0.45
+    },
+    {
+      "text": "And they {cue:thanked}thanked him for it.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:lamb}Only one lamb asked a question.",
+      "pause": 0.35
+    },
+    {
+      "text": "If the fence is so {cue:high}high, how does the wolf {cue:getin}get in?",
+      "pause": 0.65
+    },
+    {
+      "text": "{shot:tracks}At sunrise, she looked for its tracks. {cue:nothing}Nothing came in.",
+      "pause": 0.5
+    },
+    {
+      "text": "There was only {cue:one}one set of paw prints. And they started inside the fence.",
+      "pause": 0.7
+    },
+    {
+      "text": "{shot:whose}So {cue:whose}whose were they?",
+      "pause": 0.5
+    },
+    {
+      "text": "{cue:watch}Watch part two.",
+      "pause": 0.3
+    }
+  ],
+  "sources": [
+    "https://en.wikipedia.org/wiki/System_justification",
+    "https://banaji.sites.fas.harvard.edu/research/publications/articles/1994_Jost_BJSP.pdf"
+  ]
+}

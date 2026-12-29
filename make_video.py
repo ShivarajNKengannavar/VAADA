@@ -50,7 +50,10 @@ told = json.loads(story.read_text(encoding="utf-8"))
 custom, width = told.get("scene"), told.get("width", 1080)     # a story with its own Blender scene, and how wide it is drawn
 shots = {s["shot"]: s["frames"] for s in json.loads(timing.read_text())["shots"]}
 if custom:
-    step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", width))
+    if told.get("drawn"):                                        # flat drawings, made without Blender
+        step("frames", python(f"../scenes/{custom}", "--timing", timing, "--out", build / "frames", "--width", width))
+    else:
+        step("frames", scene(custom, "--timing", timing, "--out", build / "frames", "--width", width))
     if repeated(build / "frames") > .1:
         sys.exit("frames FAILED: too many identical pictures, so something went wrong in the render")
     item = ROOT / "queue" / story.name
