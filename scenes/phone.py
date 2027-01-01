@@ -93,6 +93,7 @@ for s in (-1, 1):                                             # two bells and a 
 hammer = alarm.add(Boxes().add((0, 0, .13), (.05, .05, .26), METAL).add((0, 0, .28), (.13, .20, .10), METAL).build("hammer", .02), "head", (0, 0, .68))
 face = alarm.add(disc("dial", .20, .05, WHITE), "body", (.19, 0, .80))
 face.rotation_euler = (0, 0, math.pi / 2)
+set_tint(face, np.tile((.88, .88, .86), (len(face.data.vertices), 1)))
 hands = [alarm.add(Boxes().add((0, 0, l_ / 2), (.02, .03, l_), DARK).build("hand", 0), "body", (.232, 0, .80)) for l_ in (.15, .10)]
 hands[1].rotation_euler = (2.1, 0, 0)
 
@@ -166,6 +167,9 @@ key = light("AREA", (6.5, -4.5, 7.5), (0, 0, 1.2), (1, .93, .85), 900, 4)
 rim1 = light("AREA", (-4.2, -5.5, 4.5), (0, 0, 1.2), (1, .25, .60), 420, 2.5)
 rim2 = light("AREA", (-4.2, 5.5, 4.5), (0, 0, 1.2), (.20, .50, 1), 480, 2.5)
 morning = light("AREA", (9, 2.5, 6), (-2, 0, 1.5), (1, .74, .40), 0, 5)
+for l_ in (rim1, rim2, morning):                              # one light with shadows is enough, and twice as fast
+    l_.data.use_shadow = False
+a.samples = min(a.samples, 8)
 sc.world = bpy.data.worlds.new("dark")
 sc.world.use_nodes = True
 bg = sc.world.node_tree.nodes["Background"].inputs
