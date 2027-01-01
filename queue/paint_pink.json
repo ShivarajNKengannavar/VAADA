@@ -1,0 +1,32 @@
+{
+  "video": "output/paint_pink.mp4",
+  "captions": "output/paint_pink.srt",
+  "title": "Pink is not in the rainbow. So why can you see it? 🩷 #shorts",
+  "description": "No single wavelength of light looks pink. Your eyes receive a mix of light from both ends of the rainbow, and your brain turns it into a colour. In fact, every colour you see is made that way.\n\nSources:\nhttps://www.scientificamerican.com/blog/observations/stop-this-absurd-war-on-the-color-pink/\nhttps://www.npr.org/sections/krulwich/2012/02/28/147590898/they-did-it-to-pluto-but-not-to-pink-please-not-pink\n\nOur own drawings and animation, with an AI voice.\n\n#youtubeshorts #animation #facts #science #brain #sciencefacts #didyouknow #amazingfacts",
+  "tags": [
+    "color science",
+    "pink",
+    "rainbow",
+    "how we see color",
+    "optical facts",
+    "brain facts"
+  ],
+  "category": "27",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0231.png",
+    "words": [
+      "IS NOT",
+      "*REAL?"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "drawnfacts"
+  ],
+  "topic_tags": [
+    "science",
+    "brain"
+  ]
+}

@@ -176,7 +176,7 @@ if talk:
             stop = groups[k + 1][0][1] if k + 1 < len(groups) else b + .25
             tint = r"\c&H4AD2FF&" if line.get("who") == "guest" else ""
             ass.append(f"Dialogue: 1,{stamp(q[0][1])},{stamp(stop)},Talk," + r"{\pos(360,985)\fscx84\fscy84\t(0,90,\fscx100\fscy100)" + tint + "}" + " ".join(w[0] for w in q).upper().strip(".,"))
-for n, ph in enumerate([] if one_word or talk else phrases):
+for n, ph in enumerate([] if one_word or talk or story.get("captions") == "none" else phrases):
     shown = [w.upper().strip(".,") for w, _, _ in ph]
     split = rows(shown)
     limit = phrases[n + 1][0][1] if n + 1 < len(phrases) else total

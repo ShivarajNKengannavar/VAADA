@@ -24,6 +24,7 @@ FITS = {                                                   # what each kind of v
     "whatif": "whatif",
     "story": "animation storytime animatedstory psychologyfacts humanbehavior facts lifelessons youtubeshorts",      # drawn fables: not 3D, not science news
     "funny": "animation funny comedy cartoon funnyanimation 2danimation facts didyouknow youtubeshorts",      # the interviews
+    "drawnfacts": "animation 2danimation facts didyouknow sciencefacts amazingfacts interestingfacts youtubeshorts",
 }
 
 
@@ -57,7 +58,7 @@ def refresh():
 
 def pick(themes, topic=(), data=None):
     data = data if data is not None else json.loads(DATA.read_text(encoding="utf-8")) if DATA.is_file() else {}
-    allowed = list(dict.fromkeys(w for t in (themes if {"story", "funny"} & set(themes) else [*themes, "any"]) for w in FITS[t].split()))
+    allowed = list(dict.fromkeys(w for t in (themes if {"story", "funny", "drawnfacts"} & set(themes) else [*themes, "any"]) for w in FITS[t].split()))
     allowed.sort(key=lambda w: -data.get(w, {"score": 0})["score"])
     best = [w for w in allowed if w not in topic][:COUNT - len(topic)]
     return [*best[:3], *topic, *best[3:]]                  # the strongest three come first
