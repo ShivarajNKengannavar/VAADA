@@ -89,6 +89,18 @@ class Tests(unittest.TestCase):
         self.assertEqual(left, [])
         awake.assert_called_once_with(False)
 
+    def test_stays_awake_until_the_video_is_delivered(self):
+        bot = ap.telegram_bot
+        self.add("a")
+        (self.root / "output/a.mp4").write_bytes(b"x")
+        state = bot.load() | {"owner": 1, "sent": {}}
+        with mock.patch.multiple(bot, ROOT=self.root, load=lambda: state, token=lambda: "t"), \
+                mock.patch.multiple(bot.youtube, load_state=lambda: {}, make_plan=lambda: ([], [])):
+            self.assertTrue(bot.undelivered())
+            self.assertFalse(bot.undelivered(hours=0))             # not for ever
+            state["sent"]["a"] = int((self.root / "output/a.mp4").stat().st_mtime)
+            self.assertFalse(bot.undelivered())
+
     def test_alive_signal_only_goes_to_the_monitor(self):
         good = "https://hc-ping.com/12345678-1234-1234-1234-123456789abc"
         path = self.root / "secrets/monitor_url.txt"

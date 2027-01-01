@@ -88,8 +88,13 @@ sr, t = 24000, LEAD
 parts, phrases, shots, cues, lines = [np.zeros(int(LEAD * sr))], [], [], {}, []
 for line in story["lines"]:
     words, breaks, marks = parse(line["text"])
-    x, sr = kokoro.create(" ".join(words), voice=name, speed=story.get("speed", 1.0),
-                          lang="en-gb" if name[0] == "b" else "en-us")
+    part = story.get("cast", {}).get(line.get("who"), {})            # a show with several speakers: each has a voice, a speed and a pitch
+    who, pitch = part.get("voice", name), part.get("pitch", 1.0)
+    x, sr = kokoro.create(" ".join(words), voice=who, speed=line.get("speed", part.get("speed", story.get("speed", 1.0))) / pitch,
+                          lang="en-gb" if who[0] == "b" else "en-us")
+    if pitch != 1:                                                   # played faster or slower, so higher or lower
+        x = np.interp(np.arange(0, len(x) - 1, pitch), np.arange(len(x)), x).astype(np.float32)
+    x = x * (.12 / max(1e-4, np.sqrt(np.mean(x[np.abs(x) > .01] ** 2)))) if part else x
     loud = np.flatnonzero(np.abs(x) > .01)
     x = x[max(0, loud[0] - int(.03 * sr)): loud[-1] + int(.06 * sr)]
     times = [(t + s, t + e) for s, e in word_times(x, words)]
@@ -121,7 +126,8 @@ if "storm" in at:
 if "lost" in cues:
     flashes.append(cues["lost"] + .25)
 json.dump({"fps": FPS, "total": edges[-1] / FPS, "shots": shots, "cues": cues, "flashes": flashes,
-           "punch": [c for c in story.get("punch", []) if c in cues]},
+           "punch": [c for c in story.get("punch", []) if c in cues],
+           "lines": [{**{k: v for k, v in line.items() if k not in ("text", "pause")}, "start": a, "end": b} for line, (_, a, b) in zip(story["lines"], lines)]},
           open(out / "timing.json", "w"), indent=1)
 
 
@@ -155,7 +161,22 @@ if one_word:
     for (w, s, e), after in zip(spoken, spoken[1:] + [("", total, total)]):
         stop = after[1] if after[1] - e < .30 else e + .25
         ass.append(f"Dialogue: 1,{stamp(s)},{stamp(max(stop, s + .06))},Word," + r"{\pos(360,590)}" + w)
-for n, ph in enumerate([] if one_word else phrases):
+talk = story.get("captions") == "talk"          # a conversation: up to three words at a time, each speaker in an own colour
+if talk:
+    ass.insert(-2, "Style: Talk,Anton,82,&H00FFFFFF,&H00201410,&H80000000,0,1,8,2,5,30,30,0")
+    for line, (_, a, b) in zip(story["lines"], lines):
+        said = [w for ph in phrases for w in ph if a - .2 <= w[1] < b + .05]
+        groups, now = [], []
+        for w in said:
+            now.append(w)
+            if len(now) == 3 or w[0][-1] in ".,?!" or len(" ".join(v[0] for v in now)) > 13:
+                groups, now = groups + [now], []
+        groups += [now] if now else []
+        for k, q in enumerate(groups):
+            stop = groups[k + 1][0][1] if k + 1 < len(groups) else b + .25
+            tint = r"\c&H4AD2FF&" if line.get("who") == "guest" else ""
+            ass.append(f"Dialogue: 1,{stamp(q[0][1])},{stamp(stop)},Talk," + r"{\pos(360,985)\fscx84\fscy84\t(0,90,\fscx100\fscy100)" + tint + "}" + " ".join(w[0] for w in q).upper().strip(".,"))
+for n, ph in enumerate([] if one_word or talk else phrases):
     shown = [w.upper().strip(".,") for w, _, _ in ph]
     split = rows(shown)
     limit = phrases[n + 1][0][1] if n + 1 < len(phrases) else total
@@ -482,6 +503,53 @@ if story.get("sound") == "thriller":     # a ticking clock and a low string; cue
             for lag, size in ((0, .50), (.16, .32)):
                 hit(a_ + lag, size * np.sin(2 * np.pi * 54 * d) * np.exp(-17 * d))
             a_ += .66
+if story.get("sound") == "comedy":       # a cheeky plucked bass with finger snaps; cues named pop, whack, boing, rim, buzz and so on
+    def pluck(size, f, fall=7):
+        return size * sum(np.sin(2 * np.pi * f * h * d) / h ** 1.3 for h in (1, 2, 3, 4)) * np.exp(-fall * d)
+    def noise(size, lo, hi, fall):
+        return size * band(lo, hi)[: len(d)] * np.exp(-fall * d)
+    def sweep(f):
+        return np.sin(2 * np.pi * np.cumsum(f) / sr)
+    bed *= 0
+    beat = 60 / story.get("tempo", 112)
+    snap, tick_ = noise(.16, 1500, 4500, 60), noise(.05, 5000, 10000, 90)
+    walk = (110, 130.8, 146.8, 155.6, 164.8, 146.8, 130.8, 98)
+    for k in range(int(total / beat)):
+        hit(k * beat, pluck(.30, walk[k % 8]))
+        hit((k + .66) * beat, tick_)
+        if k % 2:
+            hit(k * beat, snap)
+        if k % 8 in (3, 6):
+            for f in (440, 523.3, 659.3):
+                hit((k + .66) * beat, pluck(.05, f, 11))
+    end_ = cues.get("stop")                                            # the music stops dead for the last joke
+    if end_:
+        bed *= 1 - np.clip((time - end_) / .05, 0, 1)
+    for cue, when in cues.items():
+        kind = cue.rstrip("0123456789")
+        if kind == "pop":
+            hit(when, sweep(380 + 900 * np.minimum(1, d * 14)) * np.exp(-22 * d) * .5)
+        elif kind == "whack":
+            hit(when, noise(1.5, 60, 1400, 13) + 1.1 * boom)
+        elif kind == "boing":
+            hit(when, sweep(190 + 90 * np.sin(2 * np.pi * 9 * d) * np.exp(-3 * d)) * np.exp(-4 * d) * .5)
+        elif kind == "rim":                                            # ba dum tss
+            for lag, s_ in ((0, noise(.6, 120, 500, 24)), (.16, noise(.7, 90, 380, 20)), (.42, noise(.5, 4000, 11000, 5))):
+                hit(when + lag, s_)
+        elif kind == "buzz":
+            hit(when, .22 * np.sign(sweep(520 + 60 * np.sin(2 * np.pi * 3 * d))) * np.exp(-2.2 * d) * np.minimum(1, d * 10))
+        elif kind == "sad":                                            # wah wah waaah
+            for k, f in enumerate((311, 294, 277)):
+                n = d[: int((.34 if k < 2 else 1.3) * sr)]
+                hit(when + .36 * k, .24 * sum(np.sin(2 * np.pi * h * f * n + .25 * np.sin(2 * np.pi * 6 * n)) / h for h in (1, 2, 3, 4)) * np.sin(np.pi * n / n[-1]) ** .5)
+        elif kind == "flush":
+            hit(when, .55 * band(300, 2200)[: len(d)] * np.sin(np.pi * np.clip(d / 2.3, 0, 1)) * (1 + .5 * np.sin(2 * np.pi * (5 + 4 * d) * d)))
+        elif kind == "down":                                           # a phone that switches off
+            for k, f in enumerate((880, 660, 440, 220)):
+                hit(when + .13 * k, pluck(.35, f, 9))
+        elif kind == "chop":
+            for k in range(5):
+                hit(when + .17 * k, noise(.7, 300, 2500, 40))
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

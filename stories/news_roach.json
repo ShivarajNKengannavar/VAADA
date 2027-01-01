@@ -1,0 +1,125 @@
+{
+  "title": "news_roach",
+  "scene": "news.py",
+  "drawn": true,
+  "sound": "comedy",
+  "tempo": 108,
+  "captions": "talk",
+  "voice": "af_bella",
+  "guest": [
+    "MR. ROACH",
+    "has lost his head"
+  ],
+  "cast": {
+    "host": {
+      "voice": "af_bella",
+      "speed": 1.12,
+      "pitch": 1.03
+    },
+    "guest": {
+      "voice": "am_fenrir",
+      "speed": 1.08,
+      "pitch": 0.96
+    }
+  },
+  "punch": [
+    "big"
+  ],
+  "lines": [
+    {
+      "who": "host",
+      "text": "{shot:show}We are live in your kitchen. Sir, why won't you die?",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "angry",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "Die? I {cue:boing}lost my head once. I lived for a week.",
+      "pause": 0.45,
+      "mood": "smug",
+      "react": "shock"
+    },
+    {
+      "who": "host",
+      "text": "Without a head? How did you breathe?",
+      "pause": 0.15,
+      "mood": "shock",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "Through {cue:pop1}holes, in my sides. The head is mostly decoration.",
+      "pause": 0.25,
+      "mood": "smug",
+      "react": "flat",
+      "card": "holes"
+    },
+    {
+      "who": "host",
+      "text": "So what finally gets you?",
+      "pause": 0.15,
+      "mood": "flat",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "Thirst. No mouth, no {cue:pop2}water.",
+      "pause": 0.3,
+      "mood": "sad",
+      "react": "sad",
+      "card": "water"
+    },
+    {
+      "who": "host",
+      "text": "So you're afraid of nothing?",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "flat",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "Nothing.",
+      "pause": 0.35,
+      "mood": "smug",
+      "react": "flat"
+    },
+    {
+      "who": "host",
+      "text": "{cue:stop}{cue:shadow}Not even, that?",
+      "pause": 0.4,
+      "view": "two",
+      "mood": "shock",
+      "react": "shock"
+    },
+    {
+      "who": "guest",
+      "text": "Is that a slipper?",
+      "pause": 0.35,
+      "mood": "shock",
+      "react": "shock"
+    },
+    {
+      "who": "host",
+      "text": "Back to you in the {cue:whack}{cue:big}studio!",
+      "pause": 1.0,
+      "view": "two",
+      "mood": "shock",
+      "react": "shock"
+    },
+    {
+      "who": "guest",
+      "text": "{cue:missed}Missed.",
+      "pause": 0.3,
+      "view": "two",
+      "mood": "smug",
+      "react": "shock"
+    }
+  ],
+  "sources": [
+    "https://www.scientificamerican.com/article/fact-or-fiction-cockroach-can-live-without-head/",
+    "https://schal-lab.cals.ncsu.edu/wp-content/uploads/sites/402/2018/10/2011Schal_Mallis_Fact_or_Fiction.pdf"
+  ]
+}

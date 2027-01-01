@@ -1,0 +1,31 @@
+{
+  "video": "output/news_roach.mp4",
+  "captions": "output/news_roach.srt",
+  "title": "We asked a cockroach why it won't die 🪳 #shorts",
+  "description": "Some cockroaches can live for a week or longer without their head. They breathe through small openings along the body, and in the end it is often thirst that gets them.\n\nVAADA NEWS: our reporter Vee interviews the things nobody ever asks.\n\nSources:\nhttps://www.scientificamerican.com/article/fact-or-fiction-cockroach-can-live-without-head/\nhttps://schal-lab.cals.ncsu.edu/wp-content/uploads/sites/402/2018/10/2011Schal_Mallis_Fact_or_Fiction.pdf\n\nOur own drawings and animation, with AI voices.\n\n#youtubeshorts #animation #facts #animals #funny #didyouknow #comedy #cartoon",
+  "tags": [
+    "cockroach",
+    "funny animation",
+    "cockroach without head",
+    "animal facts",
+    "cartoon interview"
+  ],
+  "category": "23",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0117.png",
+    "words": [
+      "NO HEAD?",
+      "*NO PROBLEM"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "funny"
+  ],
+  "topic_tags": [
+    "animals",
+    "funny"
+  ]
+}

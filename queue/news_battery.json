@@ -1,0 +1,31 @@
+{
+  "video": "output/news_battery.mp4",
+  "captions": "output/news_battery.srt",
+  "title": "Your phone battery has some last words for you 🔋 #shorts",
+  "description": "Lithium batteries age faster when they are hot and when they stay full for hours. Many phones have a setting that stops or slows charging at about 80 percent.\n\nVAADA NEWS: our reporter Vee interviews the things nobody ever asks.\n\nSources:\nhttps://www.androidauthority.com/maximize-battery-life-882395/\nhttps://www.engadget.com/2326074/charging-ruin-phone-battery-life/\n\nOur own drawings and animation, with AI voices.\n\n#youtubeshorts #animation #facts #technology #funny #didyouknow #comedy #cartoon",
+  "tags": [
+    "phone battery",
+    "battery life tips",
+    "funny animation",
+    "charging overnight",
+    "cartoon interview"
+  ],
+  "category": "23",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0245.png",
+    "words": [
+      "1%",
+      "*LAST WORDS"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "funny"
+  ],
+  "topic_tags": [
+    "technology",
+    "funny"
+  ]
+}

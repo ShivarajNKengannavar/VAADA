@@ -1,0 +1,31 @@
+{
+  "video": "output/news_goldfish.mp4",
+  "captions": "output/news_goldfish.srt",
+  "title": "The goldfish remembers what you did at 2 a.m. 🐠 #shorts",
+  "description": "The three-second memory is a myth. Goldfish can be trained, and studies show they remember what they learned for weeks and months.\n\nVAADA NEWS: our reporter Vee interviews the things nobody ever asks.\n\nSources:\nhttps://livescience.com/goldfish-memory.html\nhttps://www.discoverwildlife.com/animal-facts/fish/goldfish-memory\n\nOur own drawings and animation, with AI voices.\n\n#youtubeshorts #animation #facts #animals #funny #didyouknow #comedy #cartoon",
+  "tags": [
+    "goldfish",
+    "goldfish memory myth",
+    "funny animation",
+    "animal facts",
+    "cartoon interview"
+  ],
+  "category": "23",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0330.png",
+    "words": [
+      "HE KNOWS",
+      "*EVERYTHING"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "funny"
+  ],
+  "topic_tags": [
+    "animals",
+    "funny"
+  ]
+}

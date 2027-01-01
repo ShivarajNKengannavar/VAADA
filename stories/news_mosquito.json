@@ -1,0 +1,137 @@
+{
+  "title": "news_mosquito",
+  "scene": "news.py",
+  "drawn": true,
+  "sound": "comedy",
+  "tempo": 116,
+  "captions": "talk",
+  "voice": "af_bella",
+  "guest": [
+    "MRS. MOSQUITO",
+    "mother of a hundred"
+  ],
+  "cast": {
+    "host": {
+      "voice": "af_bella",
+      "speed": 1.12,
+      "pitch": 1.03
+    },
+    "guest": {
+      "voice": "bf_emma",
+      "speed": 1.06,
+      "pitch": 1.22
+    }
+  },
+  "punch": [
+    "big"
+  ],
+  "lines": [
+    {
+      "who": "host",
+      "text": "{shot:show}{cue:buzz1}We found who was in your ear, at three in the morning!",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "shock",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "I was singing.",
+      "pause": 0.25,
+      "mood": "smug",
+      "react": "flat"
+    },
+    {
+      "who": "host",
+      "text": "You drank his blood!",
+      "pause": 0.15,
+      "mood": "angry",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "{cue:boing}I'm pregnant.",
+      "pause": 0.5,
+      "mood": "flat",
+      "react": "shock"
+    },
+    {
+      "who": "host",
+      "text": "You're what?",
+      "pause": 0.15,
+      "mood": "shock",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "Only females bite. We need blood, to make our {cue:pop1}eggs.",
+      "pause": 0.2,
+      "mood": "smug",
+      "react": "shock",
+      "card": "eggs"
+    },
+    {
+      "who": "host",
+      "text": "And your husband?",
+      "pause": 0.15,
+      "mood": "flat",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "He drinks {cue:pop2}flowers. He's useless.",
+      "pause": 0.3,
+      "mood": "angry",
+      "react": "flat",
+      "card": "flower"
+    },
+    {
+      "who": "host",
+      "text": "So you're just, a mother?",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "sad",
+      "react": "sad"
+    },
+    {
+      "who": "guest",
+      "text": "Of a hundred.",
+      "pause": 0.3,
+      "mood": "sad",
+      "react": "sad"
+    },
+    {
+      "who": "host",
+      "text": "That's, actually beautiful.",
+      "pause": 0.25,
+      "mood": "sad",
+      "react": "sad"
+    },
+    {
+      "who": "guest",
+      "text": "Thank you. {cue:stop}You have lovely skin.",
+      "pause": 0.55,
+      "mood": "smug",
+      "react": "sad"
+    },
+    {
+      "who": "host",
+      "text": "Oh, thanks!",
+      "pause": 0.3,
+      "mood": "happy",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "{cue:buzz2}Hold {cue:big}still.",
+      "pause": 0.35,
+      "view": "two",
+      "mood": "evil",
+      "react": "shock"
+    }
+  ],
+  "sources": [
+    "https://cdc.gov/mosquitoes/about/index.html",
+    "https://www.cdc.gov/mosquitoes/about/life-cycle-of-aedes-mosquitoes.html"
+  ]
+}

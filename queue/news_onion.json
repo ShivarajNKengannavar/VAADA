@@ -1,0 +1,31 @@
+{
+  "video": "output/news_onion.mp4",
+  "captions": "output/news_onion.srt",
+  "title": "The onion finally tells its side of the story 🧅 #shorts",
+  "description": "Cutting an onion mixes chemicals that were kept apart, and that makes a gas that stings your eyes. No cut, no gas. Chilling the onion first can help.\n\nVAADA NEWS: our reporter Vee interviews the things nobody ever asks.\n\nSources:\nhttps://www.loc.gov/everyday-mysteries/food-and-nutrition/item/why-does-chopping-an-onion-make-you-cry/\nhttps://www.npr.org/sections/thesalt/2016/06/22/482032913/the-science-of-why-onions-make-us-cry\n\nOur own drawings and animation, with AI voices.\n\n#youtubeshorts #animation #facts #food #funny #didyouknow #comedy #cartoon",
+  "tags": [
+    "onion",
+    "why onions make you cry",
+    "funny animation",
+    "food science",
+    "cartoon interview"
+  ],
+  "category": "23",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0147.png",
+    "words": [
+      "IT WAS",
+      "*SELF-DEFENSE"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "funny"
+  ],
+  "topic_tags": [
+    "food",
+    "funny"
+  ]
+}

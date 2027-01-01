@@ -289,9 +289,9 @@ def main():
         try:
             open_page()
             job = next_video()
-            if battery()[0] or (job and enough_power(START_AT)):
+            if battery()[0] or ((job or telegram_bot.undelivered()) and enough_power(START_AT)):
                 keep_awake(True)
-            else:                                  # on battery with nothing to do, or nearly empty
+            else:                                  # on battery with nothing to make or deliver, or nearly empty
                 rest()
             if not job:
                 status("Nothing to render")

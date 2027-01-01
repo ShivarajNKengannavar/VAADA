@@ -52,6 +52,21 @@ def load():
     return base | (json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {})
 
 
+def undelivered(hours=3):
+    """Is a freshly finished video still on its way to the phone, or an approved one on its way to YouTube?
+
+    Only for a few hours after it was finished or approved, so a day without internet does not empty the battery."""
+    state, uploaded = load(), youtube.load_state()
+    for path in (ROOT / "queue").glob("*.json"):
+        item = json.loads(path.read_text(encoding="utf-8"))
+        file = ROOT / item["video"]
+        if path.stem in uploaded or not file.is_file() or time.time() - max(file.stat().st_mtime, path.stat().st_mtime) > hours * 3600:
+            continue
+        if item.get("approved") is False and state["owner"] and token() and state["sent"].get(path.stem) != int(file.stat().st_mtime):
+            return True
+    return any(time.time() - (ROOT / "queue" / f"{key}.json").stat().st_mtime < hours * 3600 for (key, _), _ in youtube.make_plan()[0])
+
+
 def save(state):
     tmp = ROOT / "state/telegram.tmp"
     tmp.write_text(json.dumps(state, indent=1), encoding="utf-8")

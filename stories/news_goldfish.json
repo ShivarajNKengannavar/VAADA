@@ -1,0 +1,116 @@
+{
+  "title": "news_goldfish",
+  "scene": "news.py",
+  "drawn": true,
+  "sound": "comedy",
+  "tempo": 104,
+  "captions": "talk",
+  "voice": "af_bella",
+  "guest": [
+    "MR. GOLD",
+    "remembers everything"
+  ],
+  "cast": {
+    "host": {
+      "voice": "af_bella",
+      "speed": 1.12,
+      "pitch": 1.03
+    },
+    "guest": {
+      "voice": "bm_george",
+      "speed": 1.06,
+      "pitch": 0.94
+    }
+  },
+  "punch": [
+    "big"
+  ],
+  "lines": [
+    {
+      "who": "host",
+      "text": "{shot:show}They say you forget everything, in three seconds!",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "happy",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "Who says that?",
+      "pause": 0.3,
+      "mood": "angry",
+      "react": "shock"
+    },
+    {
+      "who": "host",
+      "text": "Um. Everyone?",
+      "pause": 0.15,
+      "mood": "shock",
+      "react": "angry"
+    },
+    {
+      "who": "guest",
+      "text": "I can remember for {cue:pop1}months.",
+      "pause": 0.3,
+      "mood": "smug",
+      "react": "shock",
+      "card": "months"
+    },
+    {
+      "who": "host",
+      "text": "So you remember this family?",
+      "pause": 0.15,
+      "mood": "flat",
+      "react": "smug"
+    },
+    {
+      "who": "guest",
+      "text": "Tuesday. Two in the morning. He said he was on a {cue:pop2}diet.",
+      "pause": 0.35,
+      "mood": "evil",
+      "react": "shock",
+      "card": "diet"
+    },
+    {
+      "who": "host",
+      "text": "Then why do you swim in circles?",
+      "pause": 0.15,
+      "mood": "flat",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "It's a {cue:boing}bowl, Vee.",
+      "pause": 0.5,
+      "mood": "flat",
+      "react": "flat"
+    },
+    {
+      "who": "host",
+      "text": "Any other memories?",
+      "pause": 0.15,
+      "view": "two",
+      "mood": "happy",
+      "react": "flat"
+    },
+    {
+      "who": "guest",
+      "text": "{cue:stop}My brother. They said, he went to live in the sea.",
+      "pause": 0.4,
+      "mood": "sad",
+      "react": "sad"
+    },
+    {
+      "who": "guest",
+      "text": "But I remember {cue:big}{cue:flush}the flush.",
+      "pause": 1.5,
+      "mood": "evil",
+      "react": "shock",
+      "card": "toilet"
+    }
+  ],
+  "sources": [
+    "https://livescience.com/goldfish-memory.html",
+    "https://www.discoverwildlife.com/animal-facts/fish/goldfish-memory"
+  ]
+}
