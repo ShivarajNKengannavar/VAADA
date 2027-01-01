@@ -1,0 +1,49 @@
+{
+  "title": "Inside your phone: the alarm",
+  "scene": "phone.py",
+  "sound": "comedy",
+  "tempo": 100,
+  "voice": "am_michael",
+  "speed": 1.04,
+  "tail": 2.4,
+  "punch": [
+    "whack",
+    "whack2"
+  ],
+  "lines": [
+    {
+      "text": "{shot:face}I'm {cue:buzz}your alarm.| Every morning,| I save your job.| And every morning,| you punch me {cue:whack}in the face.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:home}This is where I live.| Your phone.| That's {cue:pop1}Calculator.| Nobody has talked to him| {cue:rim}since the exam.",
+      "pause": 0.75
+    },
+    {
+      "text": "{shot:queen}And that's Scroll.| You touch her all day.| You have {cue:never}never once| punched her.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:night}Every night,| she steals your sleep.| I just {cue:pop2}bring the bill.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:plan}So last night,| I made a deal with Battery.| At three a.m.,| he pulled {cue:down}the plug.",
+      "pause": 0.75
+    },
+    {
+      "text": "{shot:dark}{cue:stop}Nobody rang.| Nobody buzzed.| And you slept.| You {cue:boing}woke up smiling.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:delete}Then you saw the time.| And you {cue:whack2}deleted me.",
+      "pause": 0.9
+    },
+    {
+      "text": "{shot:still}She's {cue:sad}still here."
+    }
+  ],
+  "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC11950897/"
+  ]
+}

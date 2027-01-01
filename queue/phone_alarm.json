@@ -1,0 +1,32 @@
+{
+  "video": "output/phone_alarm.mp4",
+  "captions": "output/phone_alarm.srt",
+  "title": "I'm your alarm. You punch me every morning. ⏰ #shorts",
+  "description": "Life inside your phone, told by the app you hate most. It only brings the bill. Somebody else steals your sleep.\n\nIn a study of more than 120,000 adults, people who used a screen every day in the hour before bed slept about 50 minutes less each week.\n\nSource:\nhttps://pmc.ncbi.nlm.nih.gov/articles/PMC11950897/\n\nOur own 3D animation, with an AI voice.\n\n#funny #youtubeshorts #animation #sleep #brain #facts #didyouknow #comedy",
+  "tags": [
+    "alarm",
+    "phone",
+    "sleep",
+    "screen time",
+    "doomscrolling",
+    "funny story"
+  ],
+  "category": "24",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0090.png",
+    "words": [
+      "YOU PUNCH ME",
+      "*EVERY DAY"
+    ],
+    "text_y": 0.74,
+    "zoom": 1.0
+  },
+  "themes": [
+    "funny"
+  ],
+  "topic_tags": [
+    "sleep",
+    "brain"
+  ]
+}
