@@ -126,7 +126,7 @@ if "storm" in at:
 if "lost" in cues:
     flashes.append(cues["lost"] + .25)
 json.dump({"fps": FPS, "total": edges[-1] / FPS, "shots": shots, "cues": cues, "flashes": flashes,
-           "punch": [c for c in story.get("punch", []) if c in cues],
+           "punch": [c for c in story.get("punch", []) if c in cues], "quiet": story.get("sound") == "quiet",
            "lines": [{**{k: v for k, v in line.items() if k not in ("text", "pause")}, "start": a, "end": b} for line, (_, a, b) in zip(story["lines"], lines)]},
           open(out / "timing.json", "w"), indent=1)
 
@@ -550,6 +550,10 @@ if story.get("sound") == "comedy":       # a cheeky plucked bass with finger sna
         elif kind == "chop":
             for k in range(5):
                 hit(when + .17 * k, noise(.7, 300, 2500, 40))
+if story.get("sound") == "quiet":        # a song is added when posting: only a breath of air before it starts
+    last_ = lines[-1][2] + .42
+    k = np.clip((time - last_ + 1.1) / 1.1, 0, 1) * (time < last_)
+    bed = .5 * k ** 2.5 * band(300, 2400) + 1e-4 * rng.standard_normal(N)
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

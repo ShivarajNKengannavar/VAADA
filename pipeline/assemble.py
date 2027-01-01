@@ -60,7 +60,7 @@ mix = ("[1:a]aresample=48000,highpass=f=75,equalizer=f=280:t=q:w=1.1:g=-2,"
        "asplit[v][duck];[2:a]aresample=48000,volume=0.34,equalizer=f=2200:t=q:w=.6:g=-8[b];"
        "[b][duck]sidechaincompress=threshold=0.02:ratio=6:attack=10:release=350[low];"
        "[v][low]amix=inputs=2:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=48000[main];"
-       + (f"[main]apad,atrim=0:{length:.5f},aformat=channel_layouts=mono[m];[3:a]aresample=48000,aformat=channel_layouts=mono[e];[m][e]concat=n=2:v=0:a=1[a];"
+       + (f"[main]apad,atrim=0:{length:.5f},aformat=channel_layouts=mono[m];[3:a]aresample=48000,volume={0 if timing.get('quiet') else 1},aformat=channel_layouts=mono[e];[m][e]concat=n=2:v=0:a=1[a];"
           if tail else "[main]anull[a];") +
        "[0:v]ass=captions.ass:fontsdir=fonts,format=yuv420p[vid]")
 ff = subprocess.Popen(

@@ -52,6 +52,11 @@ class Tests(unittest.TestCase):
         item = dict(video="v.mp4", title=name, description="d", tags=[], approved=True)
         (self.root / f"queue/{name}.json").write_text(json.dumps(item | extra), encoding="utf-8")
 
+    def test_a_video_that_needs_its_song_is_never_uploaded(self):
+        self.add("a", song="A song")
+        plan, waiting = youtube.make_plan(dt.datetime(2027, 1, 5, 9, 0).astimezone())
+        self.assertEqual((plan, [k for k, _ in waiting]), ([], ["a"]))
+
     def test_three_a_day_then_next_day(self):
         for n in "abcd":
             self.add(n)

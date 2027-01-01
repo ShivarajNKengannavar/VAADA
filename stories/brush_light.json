@@ -1,0 +1,31 @@
+{
+  "title": "The colours you cannot see",
+  "scene": "brush.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.96,
+  "tail": 12.9,
+  "lines": [
+    {
+      "text": "{shot:show}Light is a wave.",
+      "pause": 0.45
+    },
+    {
+      "text": "And every colour, is a wave of a different length.",
+      "pause": 0.4
+    },
+    {
+      "text": "But your eyes can see, only a few of them.",
+      "pause": 0.45
+    },
+    {
+      "text": "From the shortest, to the longest, they go,",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://science.nasa.gov/ems/09_visiblelight/"
+  ]
+}

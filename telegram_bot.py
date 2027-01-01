@@ -112,6 +112,12 @@ def time_buttons(key, version):
             + [[{"text": "\u2328 Type another time", "callback_data": f"o:{version}:{key}"}, {"text": "\u2b05 Back", "callback_data": f"b:{version}:{key}"}]]}
 
 
+def by_hand(item):
+    """What to do with a video that needs a real song, which only the apps themselves may add."""
+    return (f"\U0001f3b5 Post this one yourself, with the song \"{item['song']}\". In the Instagram or YouTube app: "
+            f"choose this video, tap Add music (or Add sound), pick the song and move it until {item['song_at']}. Keep the original sound on.")
+
+
 def describe(item, line):
     tags = " ".join(dict.fromkeys(re.findall(r"#\w+", item["title"] + " " + item["description"])))
     title = re.sub(r"\s*#\w+", "", item["title"]).strip()
@@ -131,17 +137,17 @@ def report(*news):
         _sending["news"].append(news)
 
 
-def deliver(owner, key, version, text, file, cover):
+def deliver(owner, key, version, text, file, cover, keyboard):
     """Send one video. Runs beside the bot, because on a slow connection it can take many minutes."""
     try:
         if cover:
-            call("sendPhoto", photo=cover, wait=120, chat_id=str(owner), caption="Cover for the next video. Approving the video approves this too.")
+            call("sendPhoto", photo=cover, wait=120, chat_id=str(owner), caption="Cover for the next video." + (" Approving the video approves this too." if keyboard else ""))
             report("cover", key, version)
         if file.stat().st_size > MAX_BYTES:
-            call("sendMessage", chat_id=owner, text=text + "\n\nToo big to send here. Watch it on the laptop first.", reply_markup=buttons(key, version))
+            call("sendMessage", chat_id=owner, text=text + "\n\nToo big to send here. Watch it on the laptop first.", **keyboard)
         else:
             call("sendVideo", video=file, wait=900, chat_id=str(owner), caption=text, width="1080", height="1920",
-                 supports_streaming="true", reply_markup=buttons(key, version))
+                 supports_streaming="true", **keyboard)
         report("sent", key, version)
     except Exception as e:
         report("failed", key, f"{e}" if isinstance(e, (RuntimeError, ConnectionError)) else type(e).__name__)
@@ -185,8 +191,9 @@ def send_new_videos(state, log):
         cover = ROOT / "output" / f"{key}_cover.jpg"
         cover = cover if cover.is_file() and state["covers"].get(key) != version else None
         _sending["busy"] = True
-        text = describe(item, "Ready for you to watch. Post it?")
-        start(lambda: deliver(state["owner"], key, version, text, file, cover))
+        text = describe(item, by_hand(item) if item.get("song") else "Ready for you to watch. Post it?")
+        keyboard = {} if item.get("song") else {"reply_markup": buttons(key, version)}
+        start(lambda: deliver(state["owner"], key, version, text, file, cover, keyboard))
         collect(state, log)
         return
 

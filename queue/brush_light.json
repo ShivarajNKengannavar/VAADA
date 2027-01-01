@@ -1,0 +1,33 @@
+{
+  "video": "output/brush_light.mp4",
+  "captions": "output/brush_light.srt",
+  "title": "You are blind to most of the light around you 🌈 #shorts",
+  "description": "Your eyes see only a thin slice of all the light there is, from violet to red. The rest is all around you: you can feel some of it as heat, your phone talks with it, and it can look through your hand.\n\nSource:\nhttps://science.nasa.gov/ems/09_visiblelight\n\nOur own drawings and animation, with an AI voice.\n\n#youtubeshorts #animation #facts #science #sciencefacts #didyouknow #amazingfacts #2danimation",
+  "tags": [
+    "visible light",
+    "electromagnetic spectrum",
+    "how we see color",
+    "light waves",
+    "rainbow",
+    "infrared"
+  ],
+  "category": "27",
+  "approved": false,
+  "song": "Cinnamon Girl - Lana Del Rey",
+  "song_at": "the colour names are sung exactly when the butterfly bursts out, 10 seconds into the video",
+  "cover": {
+    "frame": "frames/f_0175.png",
+    "words": [
+      "YOU ARE",
+      "*BLIND"
+    ],
+    "text_y": 0.7,
+    "zoom": 1.0
+  },
+  "themes": [
+    "drawnfacts"
+  ],
+  "topic_tags": [
+    "science"
+  ]
+}

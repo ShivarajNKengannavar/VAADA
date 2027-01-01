@@ -99,6 +99,8 @@ def make_plan(now=None):
             waiting.append((key, "video file missing"))
         elif len(item["title"]) > 100:
             waiting.append((key, "title is over 100 characters"))
+        elif item.get("song"):          # YouTube lets nobody add a real song from outside its app, and without it the video is silent
+            waiting.append((key, "you post this one by hand, with its song"))
         elif CONFIG["require_approval"] and item.get("approved") is not True:
             waiting.append((key, "not approved yet"))
         else:

@@ -86,6 +86,15 @@ class Tests(unittest.TestCase):
                 self.assertEqual([m for m, _ in self.calls], want, now)
         self.assertEqual(state["owner"], ME)
 
+    def test_a_video_with_a_song_comes_without_buttons(self):
+        path = self.root / "queue/a.json"
+        path.write_text(json.dumps(json.loads(path.read_text(encoding="utf-8")) | {"song": "A song", "song_at": "it starts"}), encoding="utf-8")
+        self.pair()
+        self.go()
+        bot_calls = [f for m, f in self.calls if m == "sendVideo"]
+        self.assertNotIn("reply_markup", bot_calls[0])
+        self.assertIn("A song", bot_calls[0]["caption"])
+
     def test_only_the_code_connects(self):
         self.say(STRANGER, "/start")
         self.say(STRANGER, "111111")
