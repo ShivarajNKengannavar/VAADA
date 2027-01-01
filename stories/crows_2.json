@@ -1,0 +1,69 @@
+{
+  "title": "The box in the forest, part 2",
+  "scene": "crows.py",
+  "drawn": true,
+  "sound": "thriller",
+  "heart": [
+    "hers",
+    "door"
+  ],
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.93,
+  "punch": [
+    "low1",
+    "low2",
+    "big1",
+    "big2"
+  ],
+  "lines": [
+    {
+      "text": "{shot:lens}A man was hiding in the trees, {cue:ping1}counting the crows.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:follow}That night, the young crow followed him home.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:cages}Inside, she saw {cue:low1}cages. Hundreds of them.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:open}But there were no feathers. No bones. And every single cage was {cue:low2}open.",
+      "pause": 0.7
+    },
+    {
+      "text": "{shot:wall}Then, she saw the wall. He had drawn every crow in the forest.",
+      "pause": 0.4
+    },
+    {
+      "text": "And under each one, he had written a {cue:number}number.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:hers}The last drawing was {cue:big1}her.",
+      "pause": 0.6
+    },
+    {
+      "text": "She had never touched the box. Her number was {cue:zero}zero.",
+      "pause": 0.45
+    },
+    {
+      "text": "But under it, there was one word. {cue:soon}Soon.",
+      "pause": 0.75
+    },
+    {
+      "text": "{shot:door}And then, behind her, the door {cue:creak}{cue:big2}closed.",
+      "pause": 0.8
+    },
+    {
+      "text": "{cue:watch}Watch part three.",
+      "pause": 0.3
+    }
+  ],
+  "sources": [
+    "https://www.simplypsychology.org/schedules-of-reinforcement.html",
+    "https://courses.lumenlearning.com/waymaker-psychology/chapter/reading-reinforcement-schedules"
+  ]
+}

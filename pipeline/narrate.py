@@ -430,6 +430,58 @@ if story.get("sound") == "fable":        # night wind, crickets, a low piano-lik
         if cue in cues:
             k = np.clip((time - cues[cue] + 1.2) / 1.2, 0, 1) * (time < cues[cue])
             bed += .13 * k ** 2.4 * band(300, 2400)
+if story.get("sound") == "thriller":     # a ticking clock and a low string; cues named peck, ping, seed, low, big, creak and so on make their own sounds
+    def bells(size, f, fall=4):
+        return size * sum(np.sin(2 * np.pi * f * h * d) * np.exp(-(fall + 3 * k) * d) / (1 + k) for k, h in enumerate((1, 2.4, 3.9)))
+    def tap(size, f):
+        return size * (np.sin(2 * np.pi * f * d) * np.exp(-34 * d) + .6 * band(700, 3000)[: len(d)] * np.exp(-70 * d))
+    deep = np.sin(2 * np.pi * np.cumsum(42 * (1 + 1.5 * np.exp(-11 * d))) / sr) * np.exp(-2.4 * d)
+    bed *= .28
+    bed += (.08 + .05 * np.sin(2 * np.pi * .09 * time)) * band(130, 560)
+    for k in range(int(total / .55)):
+        hit(k * .55, tap(.055 if k % 2 else .08, 1250 if k % 2 else 1650))
+    for f, size in ((73.4, .10), (77.8, .055), (146.8, .035)):       # two strings a half step apart rub against each other
+        bed += size * (.65 + .35 * np.sin(2 * np.pi * .16 * time + f)) * sum(np.sin(2 * np.pi * f * h * time) / h ** 1.5 for h in (1, 2, 3))
+    for k, f in enumerate((293.7, 349.2, 277.2, 220)):                # four lonely notes, again and again
+        for start in np.arange(1.1 + 2.2 * k, total, 8.8):
+            hit(start, bells(.075, f, 1.6))
+    for cue, when in cues.items():
+        kind = cue.rstrip("0123456789")
+        if kind == "peck":
+            hit(when + .05, tap(.85, 190))
+        elif kind == "ping":
+            hit(when, bells(.26, 2500, 5))
+            hit(when + .12, bells(.10, 3300, 7))
+        elif kind in ("seed", "lit"):
+            for k, f in enumerate((1318, 1760, 2093)):
+                hit(when + .09 * k, bells(.20, f))
+        elif kind in ("low", "number", "zero", "soon"):
+            hit(when, .75 * deep)
+        elif kind == "big":                                           # everything is sucked away, then it lands
+            k = np.clip((time - when + 1.1) / 1.1, 0, 1) * (time < when)
+            bed += .20 * k ** 2.6 * band(300, 2600)
+            bed *= 1 - .85 * np.clip((time - when + .16) / .05, 0, 1) * (time < when)
+            hit(when, 1.25 * deep + .30 * band(60, 900)[: len(d)] * np.exp(-6 * d))
+        elif kind == "creak":
+            n = d[: int(.75 * sr)]
+            f = 210 + 170 * n + 45 * np.sin(2 * np.pi * 7 * n)
+            hit(when - .85, .22 * np.sign(np.sin(2 * np.pi * np.cumsum(f) / sr)) * band(400, 2400)[: len(n)] * np.sin(np.pi * n / .75) * 2)
+        elif kind == "slot":
+            for k in range(3):
+                hit(when + .16 * k, tap(.55, 320 + 60 * k))
+        elif kind == "swipe":
+            hit(when - .1, .35 * band(900, 5000)[: len(d)] * np.sin(np.pi * np.clip(d / .28, 0, 1)))
+    if "random" in at:                                                # the same times as in scenes/crows.py
+        for k in range(9):
+            hit(at["random"] + .25 + .36 * k, tap(.7, 190))
+            if k in (3, 4, 8):
+                hit(at["random"] + .33 + .36 * k, bells(.16, 1760))
+    for shot in story.get("heart", []):
+        a_, b_ = at[shot], min([v for v in at.values() if v > at[shot]] + [total])
+        while a_ < b_ - .3:
+            for lag, size in ((0, .50), (.16, .32)):
+                hit(a_ + lag, size * np.sin(2 * np.pi * 54 * d) * np.exp(-17 * d))
+            a_ += .66
 bed *= np.minimum(1, time / .4) * np.minimum(1, (total - time) / .9)
 save(out / "bed.wav", .8 * bed / np.abs(bed).max())
 

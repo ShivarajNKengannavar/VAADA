@@ -1,0 +1,71 @@
+{
+  "title": "The box in the forest, part 1",
+  "scene": "crows.py",
+  "drawn": true,
+  "sound": "thriller",
+  "heart": [
+    "closer"
+  ],
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.93,
+  "punch": [
+    "seed",
+    "low3",
+    "big1"
+  ],
+  "lines": [
+    {
+      "text": "{shot:arrive}One morning, there was a {cue:low1}box in the forest.",
+      "pause": 0.35
+    },
+    {
+      "text": "Nobody saw who left it.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:peck}A crow {cue:peck1}pecked it. Nothing. He pecked {cue:peck2}again. Nothing.",
+      "pause": 0.4
+    },
+    {
+      "text": "Then, a {cue:seed}seed fell out.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:random}He never knew which peck would work. So he never {cue:low2}stopped.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:crowd}By winter, every crow in the forest stood around it.",
+      "pause": 0.35
+    },
+    {
+      "text": "{shot:nest}They forgot their nests. They forgot how it felt to fly.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:young}Only one young crow stayed away. Because she had seen something the others had not.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:blink}Every time they {cue:ping1}pecked, a light {cue:ping2}blinked in the trees.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:closer}She flew closer. It was not a light. It was a {cue:big1}man.",
+      "pause": 0.75
+    },
+    {
+      "text": "And he was {cue:low3}counting them.",
+      "pause": 0.5
+    },
+    {
+      "text": "{cue:watch}Watch part two.",
+      "pause": 0.3
+    }
+  ],
+  "sources": [
+    "https://www.simplypsychology.org/schedules-of-reinforcement.html",
+    "https://courses.lumenlearning.com/waymaker-psychology/chapter/reading-reinforcement-schedules"
+  ]
+}

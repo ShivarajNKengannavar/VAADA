@@ -1,0 +1,72 @@
+{
+  "title": "The box in the forest, part 3",
+  "scene": "crows.py",
+  "drawn": true,
+  "sound": "thriller",
+  "heart": [
+    "hide"
+  ],
+  "captions": "word",
+  "voice": "am_michael",
+  "speed": 0.93,
+  "punch": [
+    "big1",
+    "lit",
+    "big2",
+    "big3"
+  ],
+  "lines": [
+    {
+      "text": "{shot:hide}She hid in the dark, and waited for him to {cue:low1}grab her.",
+      "pause": 0.55
+    },
+    {
+      "text": "{shot:past}But he walked right {cue:past}past her. He did not even look up.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:sit}He sat down in the corner. And in front of him, was a {cue:big1}box.",
+      "pause": 0.75
+    },
+    {
+      "text": "{shot:tap}He {cue:peck1}tapped it. Nothing. He tapped {cue:peck2}again. Nothing. Then it {cue:lit}lit up. And he smiled.",
+      "pause": 0.45
+    },
+    {
+      "text": "Just like the {cue:low2}crows.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:window}And outside his window, a light {cue:ping1}blinked.",
+      "pause": 0.6
+    },
+    {
+      "text": "Someone was counting {cue:big2}him.",
+      "pause": 0.95
+    },
+    {
+      "text": "{shot:name}Psychologists call this {cue:low3}variable reinforcement.",
+      "pause": 0.45
+    },
+    {
+      "text": "When a prize comes at random, we can keep trying, long after we should stop.",
+      "pause": 0.45
+    },
+    {
+      "text": "{shot:real}It works on {cue:peck3}pigeons. It works in {cue:slot}slot machines. And it may be why you keep swiping, to see what is {cue:swipe}next.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:you}You did not know what this part would give you. But you came back anyway.",
+      "pause": 0.55
+    },
+    {
+      "text": "That makes {cue:big3}three.",
+      "pause": 0.9
+    }
+  ],
+  "sources": [
+    "https://www.simplypsychology.org/schedules-of-reinforcement.html",
+    "https://courses.lumenlearning.com/waymaker-psychology/chapter/reading-reinforcement-schedules"
+  ]
+}
