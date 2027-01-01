@@ -121,5 +121,6 @@
   "sources": [
     "https://www.scientificamerican.com/article/fact-or-fiction-cockroach-can-live-without-head/",
     "https://schal-lab.cals.ncsu.edu/wp-content/uploads/sites/402/2018/10/2011Schal_Mallis_Fact_or_Fiction.pdf"
-  ]
+  ],
+  "tail": 2.3
 }

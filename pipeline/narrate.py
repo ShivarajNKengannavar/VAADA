@@ -20,7 +20,7 @@ from kokoro_onnx import Kokoro
 story = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 voice_dir, out = Path(sys.argv[2]), Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
-FPS, LEAD, GAP, TAIL = 30, 0.2, 0.3, 1.1
+FPS, LEAD, GAP, TAIL = 30, 0.2, 0.3, story.get("tail", 1.1)     # tail: seconds after the last word; the logo fades in over its end
 name = story["voice"]
 kokoro = Kokoro(str(voice_dir / "kokoro-v1.0.onnx"), str(voice_dir / "voices-v1.0.bin"))
 whisper = WhisperModel("base.en", device="cpu", compute_type="int8", cpu_threads=4,

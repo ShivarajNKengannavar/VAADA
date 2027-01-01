@@ -133,5 +133,6 @@
   "sources": [
     "https://cdc.gov/mosquitoes/about/index.html",
     "https://www.cdc.gov/mosquitoes/about/life-cycle-of-aedes-mosquitoes.html"
-  ]
+  ],
+  "tail": 2.3
 }
