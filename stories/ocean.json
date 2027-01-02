@@ -1,0 +1,47 @@
+{
+  "title": "The deepest place on Earth",
+  "scene": "ocean.py",
+  "sound": "deep",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "punch": [
+    "alive",
+    "everest",
+    "press"
+  ],
+  "lines": [
+    {
+      "text": "{shot:surface}Let's sink| to the {cue:deep}deepest place| on Earth.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:twilight}At two hundred meters,| the sunlight| is {cue:dim}almost gone.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:dark}At one thousand,| there is none.| From here,| every light you see| is {cue:alive}alive.",
+      "pause": 1.1
+    },
+    {
+      "text": "{shot:everest}Drop {cue:everest}Mount Everest in here,| and its peak| would still be| {cue:under}two kilometers| under water.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:fish}This is the {cue:fish}deepest fish| ever filmed.| Much deeper,| and the pressure| wins.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:bottom}At the bottom,| the water presses| a {cue:press}thousand times harder| than the air around you.",
+      "pause": 0.7
+    },
+    {
+      "text": "{shot:end}Nothing should| live here.| So what| is {cue:moving}moving?"
+    }
+  ],
+  "tail": 2.2,
+  "sources": [
+    "https://www.ncei.noaa.gov/node/239",
+    "https://nhm.ac.uk/discover/news/2023/april/deepest-ever-fish-filmed-depth-8336-metres.html",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6449124"
+  ]
+}

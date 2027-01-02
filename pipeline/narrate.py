@@ -399,6 +399,47 @@ if story.get("sound") == "horror":       # a low drone that beats against itself
         for lag, size in ((0, .40), (.17, .26)):
             hit(beat + lag, size * np.sin(2 * np.pi * 55 * d) * np.exp(-18 * d))
         beat += .82
+if story.get("sound") == "deep":         # a dive: sonar, heavy water, metal that groans, silence before the scare
+    sink = np.clip(time / cues["alive"], 0, 1)                         # the sea gets darker to listen to as well
+    def low_tone(f, wobble=.01, slow=.11):
+        return np.sin(2 * np.pi * np.cumsum(f * (1 + wobble * np.sin(2 * np.pi * slow * time))) / sr)
+    bed *= .30
+    bed += (.10 + .08 * sink) * (low_tone(43.7) + .8 * low_tone(46.3, .012, .17) + .4 * low_tone(87.1, .008, .07)) * (.8 + .2 * np.sin(2 * np.pi * .19 * time))
+    bed += .20 * (1 - .75 * sink) * band(120, 900) * (.6 + .4 * np.sin(2 * np.pi * .27 * time)) + .10 * band(40, 160)
+    def sonar(size):
+        return size * np.sin(2 * np.pi * 1180 * d) * np.exp(-2.6 * d) * np.minimum(1, d * 300) * (1 + .3 * np.sin(2 * np.pi * 6 * d))
+    def groan(size, f, long=1.7):
+        k = np.minimum(d / long, 1)
+        q = 2 * np.pi * np.cumsum(f * (1 - .28 * k + .05 * np.sin(2 * np.pi * 3.1 * d))) / sr
+        return size * (np.sin(q + 2.2 * np.sin(q * .5)) + .5 * np.sin(2.76 * q)) * np.sin(np.pi * np.clip(d / long, 0, 1)) ** 1.5
+    def sub_(size, f=42):
+        return size * np.sin(2 * np.pi * np.cumsum(f * (1 + 1.3 * np.exp(-11 * d))) / sr) * np.exp(-2.6 * d)
+    def riser(end, length, size):
+        k = np.clip((time - end + length) / length, 0, 1) * (time < end)
+        return size * k ** 2.4 * (.5 * band(400, 2600) + .5 * np.sin(2 * np.pi * np.cumsum(140 + 520 * k ** 2) / sr))
+    for k in range(14):                                                # bubbles at the surface
+        hit(.1 + .17 * k + .1 * rng.random(), (.16 - .009 * k) * np.sin(2 * np.pi * np.cumsum((340 + 420 * rng.random()) * (1 + 2.5 * d)) / sr) * np.exp(-24 * d))
+    for when, size in ((.15, .16), (at["twilight"] + .1, .14), (at["dark"] + .2, .11), (at["fish"] + .1, .09)):
+        hit(when, sonar(size))
+    bed += riser(cues["alive"], 1.3, .17)
+    gone = cues["alive"]
+    bed *= 1 - .92 * np.clip((time - gone + .30) / .08, 0, 1) * (time < gone - .02)        # nothing at all, and then it is there
+    hit(gone, sub_(1.25))
+    hit(gone, .30 * band(700, 3600)[: len(d)] * np.exp(-9 * d) + .16 * sum(np.sin(2 * np.pi * f * d) for f in (233, 247, 329, 349, 466)) * np.exp(-3.5 * d) * np.minimum(1, d * 60))
+    for lag in (0, .62, 1.24):
+        hit(gone + .35 + lag, sub_(.40, 52))
+    hit(cues["everest"] + .14, sub_(1.15, 34))
+    hit(cues["everest"] + .14, .55 * band(35, 260)[: len(d)] * np.exp(-2.1 * d))
+    hit(cues["under"], sub_(.55, 48))
+    hit(cues["fish"], sub_(.45, 50))
+    for when, size, f in ((at["fish"] + 2.2, .10, 96), (at["bottom"] + .3, .15, 78), (cues["press"] - .15, .26, 64), (cues["press"] + 1.3, .13, 88)):
+        hit(when, groan(size, f))
+    hit(cues["press"], sub_(.95, 38))
+    when = cues["moving"] - .55                                        # many small legs, more and more of them
+    while when < total - .5:
+        hit(when, (.05 + .09 * rng.random()) * np.sin(2 * np.pi * (1900 + 2300 * rng.random()) * d) * np.exp(-170 * d))
+        when += max(.018, .11 - .05 * (when - cues["moving"])) * (.4 + rng.random())
+    hit(cues["moving"] + .2, sub_(.8, 40))
 if story.get("sound") == "fable":        # night wind, crickets, a low piano-like note, and everything the animals do
     def note(f, size, fall=1.6):
         return size * sum(np.sin(2 * np.pi * f * h * d) * np.exp(-fall * h ** .8 * d) / h ** 1.6 for h in (1, 2, 3, 4)) * np.minimum(1, d * 200)

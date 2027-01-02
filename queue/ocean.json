@@ -1,0 +1,35 @@
+{
+  "video": "output/ocean.mp4",
+  "captions": "output/ocean.srt",
+  "title": "What's moving 11 km under the sea? 😨 #shorts",
+  "description": "Sink to the deepest place on Earth, the Challenger Deep in the Mariana Trench. Sunlight fades after about 200 metres and is gone by 1,000. Mount Everest would fit inside with about two kilometres of water above its peak. And at the very bottom, something is still moving.\n\nThose are amphipods, small shrimp-like animals. One kind, Hirondellea gigas, has been collected at 10,897 metres in the Challenger Deep. The deepest fish ever filmed, a young snailfish, was seen at 8,336 metres in a different trench near Japan. Animals, sizes and light are changed so you can see what happens.\n\nSources:\nhttps://www.ncei.noaa.gov/node/239\nhttps://www.oceanexplorer.noaa.gov/explorations/16challenger\nhttps://nhm.ac.uk/discover/news/2023/april/deepest-ever-fish-filmed-depth-8336-metres.html\nhttps://pmc.ncbi.nlm.nih.gov/articles/PMC6449124\n\nAnimated in 3D, with an AI voice.\n\n#3danimation #science #youtubeshorts #ocean #deepsea #marianatrench #animation #facts",
+  "tags": [
+    "deep sea",
+    "mariana trench",
+    "challenger deep",
+    "ocean",
+    "anglerfish",
+    "snailfish",
+    "deep sea creatures",
+    "science",
+    "3d animation"
+  ],
+  "category": "28",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0312.png",
+    "words": [
+      "11 KM",
+      "*DOWN"
+    ],
+    "text_y": 0.8
+  },
+  "themes": [
+    "earth"
+  ],
+  "topic_tags": [
+    "ocean",
+    "deepsea",
+    "marianatrench"
+  ]
+}
