@@ -1,0 +1,32 @@
+{
+  "title": "brush_fire",
+  "scene": "brush.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.96,
+  "tail": 12.9,
+  "lines": [
+    {
+      "text": "{shot:show}Every colour in a firework, is a metal.",
+      "pause": 0.45
+    },
+    {
+      "text": "Heat it, and its atoms glow.",
+      "pause": 0.4
+    },
+    {
+      "text": "And every metal, has its own colour.",
+      "pause": 0.45
+    },
+    {
+      "text": "So when the fuse runs out, you get,",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://www.pbs.org/wgbh/nova/article/fireworks-chemistry-colors",
+    "https://earthsky.org/human-world/how-do-fireworks-get-their-vibrant-colors/"
+  ]
+}

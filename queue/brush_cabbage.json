@@ -1,0 +1,33 @@
+{
+  "video": "output/brush_cabbage.mp4",
+  "captions": "output/brush_cabbage.srt",
+  "title": "This cabbage changes colour like magic 🥬 #shorts",
+  "description": "Red cabbage water is a natural acid detector. Lemon turns it red, baking soda turns it blue, and washing soda turns it green. Try it at home with an adult: boil, cool, pour, add. Don't drink the mixtures.\n\nSources:\nhttps://acs.org/education/activities/red-cabbage-indicator.html\nhttps://www.scientificamerican.com/article/bring-science-home-cabbage-chemistry/\n\nOur own drawings and animation, with an AI voice.\n\n#youtubeshorts #animation #facts #science #sciencefacts #didyouknow #amazingfacts #2danimation",
+  "tags": [
+    "red cabbage",
+    "kitchen science",
+    "home experiment",
+    "ph indicator",
+    "chemistry",
+    "science for kids"
+  ],
+  "song": "Cinnamon Girl - Lana Del Rey",
+  "category": "27",
+  "approved": false,
+  "themes": [
+    "drawnfacts"
+  ],
+  "song_at": "the colour names are sung exactly when the violet glass lights up, 10 seconds into the video",
+  "cover": {
+    "frame": "frames/f_0326.png",
+    "words": [
+      "ONE CABBAGE",
+      "*4 COLOURS"
+    ],
+    "text_y": 0.71,
+    "zoom": 1.0
+  },
+  "topic_tags": [
+    "science"
+  ]
+}

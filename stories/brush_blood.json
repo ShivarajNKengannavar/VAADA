@@ -1,0 +1,32 @@
+{
+  "title": "brush_blood",
+  "scene": "brush.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.96,
+  "tail": 12.9,
+  "lines": [
+    {
+      "text": "{shot:show}Blood is red, right?",
+      "pause": 0.45
+    },
+    {
+      "text": "That's just the kind you know.",
+      "pause": 0.4
+    },
+    {
+      "text": "Other animals, use other chemistry.",
+      "pause": 0.45
+    },
+    {
+      "text": "So their blood, can be,",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://www.nationalgeographic.com/animals/article/animal-blood-comes-in-a-rainbow-of-colors",
+    "https://www.smithsonianmag.com/science-nature/the-bloody-palette-of-the-animal-kingdom-goes-far-beyond-red-these-creatures-have-blood-that-runs-a-chilling-blue-bright-green-or-milky-white-180989752"
+  ]
+}

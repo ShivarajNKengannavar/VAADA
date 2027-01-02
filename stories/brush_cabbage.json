@@ -1,0 +1,32 @@
+{
+  "title": "brush_cabbage",
+  "scene": "brush.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.96,
+  "tail": 12.9,
+  "lines": [
+    {
+      "text": "{shot:show}This cabbage, is a secret detector.",
+      "pause": 0.45
+    },
+    {
+      "text": "Boil it, and keep the purple water.",
+      "pause": 0.4
+    },
+    {
+      "text": "Now add things, from your kitchen.",
+      "pause": 0.45
+    },
+    {
+      "text": "And watch, the same water turn,",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://acs.org/education/activities/red-cabbage-indicator.html",
+    "https://www.scientificamerican.com/article/bring-science-home-cabbage-chemistry/"
+  ]
+}

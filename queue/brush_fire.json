@@ -1,0 +1,33 @@
+{
+  "video": "output/brush_fire.mp4",
+  "captions": "output/brush_fire.srt",
+  "title": "Why fireworks have colours: it's all metal 🎆 #shorts",
+  "description": "Every colour in a firework is a metal getting hot: strontium burns red, barium green, copper blue, sodium yellow. Blue is the hardest, because a little too much heat washes it out.\n\nSources:\nhttps://www.pbs.org/wgbh/nova/article/fireworks-chemistry-colors\nhttps://earthsky.org/human-world/how-do-fireworks-get-their-vibrant-colors/\n\nOur own drawings and animation, with an AI voice.\n\n#youtubeshorts #animation #facts #science #sciencefacts #didyouknow #amazingfacts #2danimation",
+  "tags": [
+    "fireworks",
+    "chemistry",
+    "how fireworks work",
+    "metals",
+    "science facts",
+    "new year"
+  ],
+  "song": "Cinnamon Girl - Lana Del Rey",
+  "category": "27",
+  "approved": false,
+  "themes": [
+    "drawnfacts"
+  ],
+  "song_at": "the colour names are sung exactly when the violet firework opens, 9 seconds into the video",
+  "cover": {
+    "frame": "frames/f_0325.png",
+    "words": [
+      "IT'S ALL",
+      "*METAL"
+    ],
+    "text_y": 0.71,
+    "zoom": 1.0
+  },
+  "topic_tags": [
+    "science"
+  ]
+}
