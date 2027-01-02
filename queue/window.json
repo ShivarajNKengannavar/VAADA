@@ -1,0 +1,34 @@
+{
+  "video": "output/window.mp4",
+  "captions": "output/window.srt",
+  "title": "The reason plane windows have no corners 😨 #shorts",
+  "description": "In 1954, two de Havilland Comet jets broke apart in flight. Investigators found metal fatigue: every flight, pressure stretched the hull a little, and the stress piled up around the corners of its squarish openings until the metal cracked. Later jets got rounded windows, thicker skin and far tougher testing.\n\nThe window shape was a big part of the story, not all of it. The swelling, the crack and the colours are exaggerated so you can see what happens. Flying today is very safe, partly because of what was learned.\n\nSources:\nhttps://www.faa.gov/lessonslearned/transportairplane/accidents/G-ALYV\nhttps://eng-resources.charlotte.edu/failurecasestudies/?p=208\n\nAnimated in 3D, with an AI voice.\n\n#howitworks #3danimation #mechanicalengineering #aviation #engineering #airplane #technology #science",
+  "tags": [
+    "airplane windows",
+    "why are plane windows round",
+    "de havilland comet",
+    "metal fatigue",
+    "aviation",
+    "engineering",
+    "airplane facts",
+    "3d animation"
+  ],
+  "category": "28",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0660.png",
+    "words": [
+      "WHY PLANES HAVE",
+      "*ROUND WINDOWS"
+    ],
+    "text_y": 0.78
+  },
+  "themes": [
+    "machines"
+  ],
+  "topic_tags": [
+    "aviation",
+    "engineering",
+    "airplane"
+  ]
+}

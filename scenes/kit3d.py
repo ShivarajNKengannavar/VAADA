@@ -65,13 +65,13 @@ class Build:
         self.n += len(v)
         return self
 
-    def sweep(self, points, radii, colour, n=14, flat=(1, 1)):
+    def sweep(self, points, radii, colour, n=14, flat=(1, 1), up=None):
         """A tube through the points; flat makes it oval."""
         p_ = np.asarray(points, float)
         r_ = np.broadcast_to(radii, len(p_))
         d = np.gradient(p_, axis=0)
         d /= np.linalg.norm(d, axis=1, keepdims=True) + 1e-9
-        up = np.array((0, 0, 1.0)) if abs(d[:, 2]).mean() < .8 else np.array((0, 1.0, 0))
+        up = np.array(up, float) if up else np.array((0, 0, 1.0)) if abs(d[:, 2]).mean() < .8 else np.array((0, 1.0, 0))
         a_ = np.cross(d, up)
         a_ /= np.linalg.norm(a_, axis=1, keepdims=True) + 1e-9
         b_ = np.cross(a_, d)

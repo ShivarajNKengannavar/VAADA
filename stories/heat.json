@@ -1,0 +1,29 @@
+{
+  "title": "heat",
+  "scene": "mirage.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.94,
+  "tail": 18.2,
+  "lines": [
+    {
+      "text": "{shot:show}That puddle, on a hot road?",
+      "pause": 0.35
+    },
+    {
+      "text": "It isn't there.",
+      "pause": 0.45
+    },
+    {
+      "text": "Go on. Chase it.",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://earthsky.org/earth/what-causes-a-highway-mirage/",
+    "https://www.scientificamerican.com/article/what-causes-a-mirage/",
+    "https://aty.sdsu.edu/mirages/mirtypes.html"
+  ]
+}

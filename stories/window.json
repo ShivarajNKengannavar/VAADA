@@ -1,0 +1,52 @@
+{
+  "title": "Why plane windows have no corners",
+  "scene": "window.py",
+  "sound": "dread",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "punch": [
+    "broke",
+    "shape",
+    "swell",
+    "corners",
+    "runs"
+  ],
+  "wet": [],
+  "heart": [
+    "crack"
+  ],
+  "lines": [
+    {
+      "text": "{shot:intro}In nineteen fifty four,| two jets {cue:broke}broke apart| in the sky.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:window}A big part of the reason| was the {cue:shape}shape| of their windows.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:breathe}Every flight,| the cabin is pumped| full of air.| The whole plane {cue:swell}swells,| just a little.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:corner}Around a round window,| that force {cue:around}flows past.| Around a square one,| it {cue:piles}piles up| in the {cue:corners}corners.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:crack}So flight after flight,| a tiny {cue:crack}crack grows.| And nobody sees it.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:rip}Until one day,| it {cue:runs}runs.",
+      "pause": 1.1
+    },
+    {
+      "text": "{shot:end}So next time you fly,| look at your window.| {cue:none}No corners.| Now you know why."
+    }
+  ],
+  "tail": 1.6,
+  "sources": [
+    "https://www.faa.gov/lessonslearned/transportairplane/accidents/G-ALYV",
+    "https://eng-resources.charlotte.edu/failurecasestudies/?p=208"
+  ]
+}
