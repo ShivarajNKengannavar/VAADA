@@ -1,0 +1,30 @@
+{
+  "title": "ocean_eyes",
+  "scene": "eye.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.92,
+  "tail": 17.4,
+  "lines": [
+    {
+      "text": "{shot:show}This eye, isn't blue.",
+      "pause": 0.5
+    },
+    {
+      "text": "There is no blue in it. None.",
+      "pause": 0.5
+    },
+    {
+      "text": "So what, are you looking at?",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://aao.org/salud-ocular/consejos/your-blue-eyes-arent-really-blue",
+    "https://www.sciencealert.com/science-how-blue-eyes-get-their-colour",
+    "https://spaceplace.nasa.gov/blue-sky/",
+    "https://oceanservice.noaa.gov/facts/oceanblue.html"
+  ]
+}

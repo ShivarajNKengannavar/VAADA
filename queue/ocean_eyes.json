@@ -1,0 +1,36 @@
+{
+  "video": "output/ocean_eyes.mp4",
+  "captions": "output/ocean_eyes.srt",
+  "title": "Blue eyes have no blue in them 👁️ #shorts",
+  "description": "Blue eyes contain no blue pigment. The threads in a blue iris are colourless, and they send more blue light back out than red. A similar kind of scattering makes the sky look blue. The sea is different: water takes the red out of sunlight, and blue is what's left.\n\nSources:\nhttps://aao.org/salud-ocular/consejos/your-blue-eyes-arent-really-blue\nhttps://www.sciencealert.com/science-how-blue-eyes-get-their-colour\nhttps://spaceplace.nasa.gov/blue-sky/\nhttps://oceanservice.noaa.gov/facts/oceanblue.html\n\nOur own animation, with an AI voice.\n\n#youtubeshorts #animation #facts #science #blueeyes #eyes #didyouknow",
+  "tags": [
+    "blue eyes",
+    "why are eyes blue",
+    "eye color",
+    "why is the sky blue",
+    "why is the ocean blue",
+    "science facts"
+  ],
+  "song": "Ocean Eyes - Billie Eilish",
+  "song_at": "to be matched to the part you choose",
+  "category": "27",
+  "approved": false,
+  "hold": true,
+  "themes": [
+    "drawnfacts"
+  ],
+  "topic_tags": [
+    "eyes",
+    "science",
+    "ocean"
+  ],
+  "cover": {
+    "frame": "frames/f_0040.png",
+    "words": [
+      "THIS EYE",
+      "*ISN'T BLUE"
+    ],
+    "text_y": 0.71,
+    "zoom": 1.0
+  }
+}
