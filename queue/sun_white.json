@@ -1,0 +1,36 @@
+{
+  "video": "output/sun_white.mp4",
+  "captions": "output/sun_white.srt",
+  "title": "You've drawn the Sun wrong your whole life ☀️ #shorts",
+  "description": "Seen from space, the Sun is white. Our air scatters away some of its blue light, so from the ground it looks yellow. Other stars do have colours, and they tell you the temperature: red stars are the coolest, blue ones the hottest. You can see both in Orion: reddish Betelgeuse and blue Rigel.\n\nNever look straight at the Sun.\n\nSources:\nhttps://science.gsfc.nasa.gov/attic/eclipse2017.gsfc.nasa.gov/what-color-sun.html\nhttps://science.nasa.gov/image-article/apod-1996-december-02-orions-star-colors/\nhttps://skyatnightmagazine.com/space-science/why-stars-red-blue\n\nOur own animation, with an AI voice.\n\n#youtubeshorts #animation #facts #space #stars #sun #sciencefacts #didyouknow",
+  "tags": [
+    "sun",
+    "what color is the sun",
+    "stars",
+    "orion",
+    "betelgeuse",
+    "rigel",
+    "space facts"
+  ],
+  "song": "Yellow - Coldplay",
+  "song_at": "start the singing about 7 seconds in, when the crayon Sun burns into the real one",
+  "category": "27",
+  "approved": false,
+  "themes": [
+    "drawnfacts"
+  ],
+  "topic_tags": [
+    "space",
+    "stars",
+    "sun"
+  ],
+  "cover": {
+    "frame": "frames/f_0100.png",
+    "words": [
+      "THE SUN ISN'T",
+      "*YELLOW"
+    ],
+    "text_y": 0.71,
+    "zoom": 1.0
+  }
+}

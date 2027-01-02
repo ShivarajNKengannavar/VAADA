@@ -1,0 +1,58 @@
+{
+  "title": "Something is eating your skeleton",
+  "scene": "bone.py",
+  "sound": "dread",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "punch": [
+    "eating",
+    "this",
+    "acid",
+    "hole",
+    "new"
+  ],
+  "wet": [
+    "eating",
+    "this",
+    "acid"
+  ],
+  "heart": [
+    "inside",
+    "end"
+  ],
+  "lines": [
+    {
+      "text": "{shot:intro}Something is {cue:eating}eating| your skeleton.| Right {cue:now}now.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:inside}Inside your hip,| the bone isn't solid.| It's a {cue:maze}maze.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:cell}And crawling| on its walls,| is {cue:this}this.| Many cells,| {cue:fused}fused into one.",
+      "pause": 0.5
+    },
+    {
+      "text": "{shot:acid}It {cue:seals}seals itself| to the bone,| and pumps out {cue:acid}acid.",
+      "pause": 0.7
+    },
+    {
+      "text": "{shot:hole}Weeks later,| there's a {cue:hole}hole.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:build}But behind it,| come the {cue:builders}builders.| They fill the hole| with {cue:new}new bone.",
+      "pause": 0.6
+    },
+    {
+      "text": "{shot:end}About a {cue:tenth}tenth| of your skeleton| is replaced every year.| So how old| are {cue:you}you, really?"
+    }
+  ],
+  "tail": 1.9,
+  "sources": [
+    "https://www.niams.nih.gov/health-topics/what-bone",
+    "https://stanmed.stanford.edu/osteoclasts-osteoblasts-bone-health/",
+    "https://www.ncbi.nlm.nih.gov/books/NBK554489/"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "video": "output/bone.mp4",
+  "captions": "output/bone.srt",
+  "title": "Something is eating your skeleton right now 😨 #shorts",
+  "description": "Your bones are alive. Cells called osteoclasts seal themselves to the bone and dissolve it with acid. Each one is made of many cells fused together. Behind them, osteoblasts fill the hole with new bone. In adults, roughly 10% of the skeleton is renewed this way every year.\n\nThis is normal and keeps bones strong. The cells are really microscopic; sizes, colours and speed are changed so you can see what happens.\n\nSources:\nhttps://www.niams.nih.gov/health-topics/what-bone\nhttps://stanmed.stanford.edu/osteoclasts-osteoblasts-bone-health/\nhttps://www.ncbi.nlm.nih.gov/books/NBK554489/\nhttps://en.wikipedia.org/wiki/Bone_remodeling\n\nAnimated in 3D, with an AI voice.\n\n#3danimation #science #youtubeshorts #humanbody #biology #bones #animation #facts",
+  "tags": [
+    "skeleton",
+    "bones",
+    "osteoclast",
+    "osteoblast",
+    "human body",
+    "biology",
+    "human body facts",
+    "science",
+    "3d animation"
+  ],
+  "category": "28",
+  "approved": false,
+  "cover": {
+    "frame": "frames/f_0267.png",
+    "words": [
+      "IT EATS",
+      "*BONE"
+    ],
+    "text_y": 0.8
+  },
+  "themes": [
+    "body"
+  ],
+  "topic_tags": [
+    "humanbody",
+    "biology",
+    "bones"
+  ]
+}

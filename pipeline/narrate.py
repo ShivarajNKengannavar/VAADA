@@ -399,6 +399,29 @@ if story.get("sound") == "horror":       # a low drone that beats against itself
         for lag, size in ((0, .40), (.17, .26)):
             hit(beat + lag, size * np.sin(2 * np.pi * 55 * d) * np.exp(-18 * d))
         beat += .82
+if story.get("sound") == "dread":        # for any story: "punch" cues get a riser and a deep hit, "wet" cues a squelch, "heart" shots a heartbeat
+    def low_tone(f, wobble=.01, slow=.11):
+        return np.sin(2 * np.pi * np.cumsum(f * (1 + wobble * np.sin(2 * np.pi * slow * time))) / sr)
+    bed *= .28
+    bed += .15 * (low_tone(48.9) + .8 * low_tone(51.7, .012, .17) + .4 * low_tone(97.5, .008, .07) + .15 * low_tone(146, .015, .09)) * (.8 + .2 * np.sin(2 * np.pi * .19 * time))
+    bed += .03 * band(1500, 4800) * (.5 + .5 * np.sin(2 * np.pi * .31 * time)) ** 2
+    for name in story.get("punch", []):
+        k = np.clip((time - cues[name] + 1.0) / 1.0, 0, 1) * (time < cues[name])
+        bed += .13 * k ** 2.4 * (.5 * band(400, 2600) + .5 * np.sin(2 * np.pi * np.cumsum(150 + 520 * k ** 2) / sr))
+        hit(cues[name], .95 * np.sin(2 * np.pi * np.cumsum(42 * (1 + 1.3 * np.exp(-11 * d))) / sr) * np.exp(-2.8 * d))
+    squelch = band(160, 1100)
+    for name in story.get("wet", []):
+        k = fade(cues[name] - .1, cues[name] + .9, .2)
+        bed += .30 * k * squelch * (.25 + .75 * np.clip(np.sin(2 * np.pi * 8.5 * time + 2.5 * np.sin(2 * np.pi * 2.1 * time)), 0, 1))
+        for _ in range(12):
+            hit(cues[name] + 1.0 * rng.random(), .10 * np.sin(2 * np.pi * np.cumsum((260 + 500 * rng.random()) * (1 + 3 * d)) / sr) * np.exp(-30 * d))
+    for name in story.get("heart", []):
+        at_list = [x[1] for x in sorted((v, v) for v in at.values())] + [total]
+        beat, stop = at[name] + .1, min(v for v in at_list if v > at[name])
+        while beat < stop - .3:
+            for lag, size in ((0, .42), (.17, .27)):
+                hit(beat + lag, size * np.sin(2 * np.pi * 55 * d) * np.exp(-18 * d))
+            beat += .80
 if story.get("sound") == "deep":         # a dive: sonar, heavy water, metal that groans, silence before the scare
     sink = np.clip(time / cues["alive"], 0, 1)                         # the sea gets darker to listen to as well
     def low_tone(f, wobble=.01, slow=.11):

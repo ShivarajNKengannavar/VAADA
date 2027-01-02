@@ -1,0 +1,29 @@
+{
+  "title": "sun_white",
+  "scene": "stars.py",
+  "drawn": true,
+  "sound": "quiet",
+  "captions": "none",
+  "voice": "af_heart",
+  "speed": 0.94,
+  "tail": 17.6,
+  "lines": [
+    {
+      "text": "{shot:show}You've drawn it wrong, your whole life.",
+      "pause": 0.4
+    },
+    {
+      "text": "The sun, isn't yellow.",
+      "pause": 0.45
+    },
+    {
+      "text": "Watch what happens, when we leave the air.",
+      "pause": 0.1
+    }
+  ],
+  "sources": [
+    "https://science.gsfc.nasa.gov/attic/eclipse2017.gsfc.nasa.gov/what-color-sun.html",
+    "https://science.nasa.gov/image-article/apod-1996-december-02-orions-star-colors/",
+    "https://skyatnightmagazine.com/space-science/why-stars-red-blue"
+  ]
+}
